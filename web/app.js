@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.35.0';
+  const VERSION = '0.36.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -538,6 +538,7 @@
     if (pending) { drawShape(pending, true); ctx.globalAlpha = 1; }
     ctx.restore();
     if (window.__pat) window.__pat.panel(sel && sel.type === 'pat' && S.drawings.includes(sel) ? sel : null, patEnv());
+    tradePanel(sel && sel.type === 'pos' && S.drawings.includes(sel) ? sel : null);
 
     // letzter Preis
     const last = candles[n - 1], ly = Y(last.c), lc = colOf(last);
@@ -1134,6 +1135,103 @@
   }
   function showAssist() { $('assist').hidden = !S.assist; $('assistBtn').classList.toggle('on', S.assist); dirty = true; }
   let assistHtml = '';
+  // Trade-Checkliste: prüft eine eingezeichnete Long-/Short-Position gegen Trend, Chance/Risiko, Indikatoren, Zonen und Bestätigung
+  function tradeCheck(d) {
+    const n = candles.length, last = candles[n - 1], e = d.pts[0].p, tg = d.pts[1].p, st = d.pts[2].p, long = tg >= e, s = long ? 1 : -1, risk = Math.abs(e - st), crv = risk ? Math.abs(tg - e) / risk : 0;
+    const val = (id) => { const q = EMAS.findIndex((x) => x.id === id), v = ema[q] && ema[q][n - 1]; return v == null || isNaN(v) ? null : v; };
+    const d50 = val('d50'), d200 = val('d200'), r = rsi[n - 1], tol = !isNaN(atr) && atr > 0 ? atr : e * 0.01, Z = zones.length ? zones : calcZones();
+    const items = []; let pts = 0, max = 0;
+    const add = (k, q, sc, t) => { if (sc != null) { max += 2; pts += sc; } items.push({ k, q, s: sc == null ? '' : sc === 2 ? 'ok' : sc === 1 ? 'mid' : 'bad', t }); };
+    const zt = (z) => fmt(z.lo) + '–' + fmt(z.hi), sup = long ? 'Unterstützung' : 'Widerstand', res = long ? 'Widerstand' : 'Unterstützung';
+    const geo = (st - e) * (tg - e) >= 0;
+    if (geo) add('geo', 'Aufbau:', 0, 'Ziel und Stop liegen auf derselben Seite des Einstiegs – bitte korrigieren.');
+    // 1 Trend
+    if (d50 != null && d200 != null) {
+      const trend = last.c > d50 && d50 > d200 ? 1 : last.c < d50 && d50 < d200 ? -1 : 0;
+      add('trend', 'Trend:', trend === s ? 2 : trend === 0 ? 1 : 0, trend === s ? 'Der Trade läuft mit dem ' + (long ? 'Aufwärtstrend' : 'Abwärtstrend') + ' (Tages-EMA 50/200).' : trend === 0 ? 'Kein klarer Trend – kein Rückenwind, aber auch kein Gegenwind.' : 'Der Trade läuft gegen den ' + (long ? 'Abwärtstrend' : 'Aufwärtstrend') + ' – nur mit klarer Umkehr-Bestätigung.');
+    } else add('trend', 'Trend:', null, 'Nicht bestimmbar – es fehlen Daten für Tages-EMA 50/200.');
+    // 2 Chance/Risiko
+    add('crv', 'Chance/Risiko:', crv >= 1.95 ? 2 : crv >= 1 ? 1 : 0, crv.toFixed(1) + (crv >= 1.95 ? ' – lohnt sich (ab 2).' : crv >= 1 ? ' – mässig, besser ab 2.' : ' – das Risiko ist grösser als der mögliche Gewinn.'));
+    // 3 Indikatoren
+    if (!isNaN(r)) {
+      const hot = long ? r > 70 : r < 30, room = long ? r < 45 : r > 55, mOk = !isNaN(macdS[n - 1]) ? (macdL[n - 1] >= macdS[n - 1]) === long : null;
+      add('ind', 'Indikatoren:', hot ? 0 : room && mOk !== false ? 2 : 1, 'RSI ' + r.toFixed(0) + (hot ? (long ? ' – überkauft, der Markt ist überhitzt.' : ' – überverkauft, der Markt ist schon ausverkauft.') : room ? (long ? ' – nicht überhitzt, Platz nach oben.' : ' – nicht ausverkauft, Platz nach unten.') : ' – neutral.') + (mOk == null ? '' : mOk ? ' MACD stützt die Richtung.' : ' MACD zeigt noch in die Gegenrichtung.'));
+    }
+    // 4 Lage: Einstieg an Unterstützung (Long) bzw. Widerstand (Short)?
+    let back = null, bd = Infinity, wall = null, wd = Infinity;
+    for (const z of Z) {
+      const db = (e - (long ? z.hi : z.lo)) * s, da = ((long ? z.lo : z.hi) - e) * s;
+      if (db >= -0.3 * tol && db <= 1.5 * tol && db < bd) { back = z; bd = db; }
+      else if (da > -0.3 * tol && da <= tol && da < wd) { wall = z; wd = da; }
+    }
+    if (wall && !(back && bd <= wd)) add('lage', 'Lage:', 0, 'Der Einstieg liegt direkt ' + (long ? 'unter' : 'über') + ' einer Zone (' + zt(wall) + ') – dort dreht der Kurs oft. Besser erst nach dem Durchbruch einsteigen.');
+    else if (back) add('lage', 'Lage:', 2, 'Der Einstieg liegt an einer ' + sup + 's-Zone (' + zt(back) + ', ' + (back.n || 2) + ' Berührungen).');
+    else add('lage', 'Lage:', 1, Z.length ? 'Keine Zone in der Nähe des Einstiegs – der Trade startet im Niemandsland.' : 'Keine Zonen berechenbar (zu wenig Daten).');
+    // 5 Abprall an der Zone
+    if (back && !(wall && bd > wd)) {
+      const near = Math.abs(e - last.c) <= 2.5 * tol; let touch = false;
+      for (let i = Math.max(0, n - 6); i < n; i++) if (long ? candles[i].l <= back.hi + 0.2 * tol : candles[i].h >= back.lo - 0.2 * tol) touch = true;
+      const away = long ? last.c > back.hi && last.c > last.o : last.c < back.lo && last.c < last.o, broke = long ? last.c < back.lo : last.c > back.hi;
+      if (!near) add('prall', 'Abprall:', 1, 'Der Kurs ist noch nicht beim Einstieg – den Abprall erst prüfen, wenn er dort ankommt.');
+      else add('prall', 'Abprall:', broke ? 0 : touch && away ? 2 : 1, broke ? 'Der Kurs hat die Zone durchbrochen – sie hält nicht.' : touch && away ? 'Der Kurs hat die Zone berührt und dreht in Trade-Richtung ab.' : touch ? 'Der Kurs testet die Zone gerade – der Abprall ist noch nicht bestätigt.' : 'Die Zone wurde in den letzten Kerzen nicht getestet.');
+    }
+    // 6 Weg zum Ziel
+    {
+      const lo = Math.min(e, tg), hi = Math.max(e, tg), mid = (z) => (z.lo + z.hi) / 2;
+      const zs = Z.filter((z) => z !== back && z !== wall && mid(z) > lo && mid(z) < hi).sort((x, y) => Math.abs(mid(x) - e) - Math.abs(mid(y) - e));
+      const em = EMAS.filter((x, q) => S.emaOn[x.id] && ema[q] && ema[q][n - 1] > lo && ema[q][n - 1] < hi).map((x) => x.n);
+      const early = zs.length && Math.abs(mid(zs[0]) - e) < Math.abs(tg - e) * 0.5;
+      const what = (zs.length ? [res + ' ' + zt(zs[0]) + (zs.length > 1 ? ' und ' + (zs.length - 1) + ' weitere Zone' + (zs.length > 2 ? 'n' : '') : '')] : []).concat(em).join(', ');
+      add('weg', 'Weg zum Ziel:', zs.length ? (early ? 0 : 1) : em.length ? 1 : 2, zs.length || em.length ? 'Im Weg: ' + what + (early ? ' – schon in der ersten Hälfte. Ziel besser davor setzen.' : ' – dort kann der Kurs drehen.') : 'Frei – keine Zone und keine eingeschaltete EMA zwischen Einstieg und Ziel.');
+    }
+    // 7 Stop
+    if (risk) {
+      const k = risk / tol, behind = back ? (long ? st < back.lo : st > back.hi) : null;
+      add('stop', 'Stop:', k < 1 ? 0 : behind === false || k > 6 ? 1 : 2, k.toFixed(1) + ' × ATR' + (k < 1 ? ' – zu eng, normales Rauschen löst ihn aus.' : k > 6 ? ' – sehr weit; kleinere Position wählen.' : ' – angemessen.') + (behind === true ? ' Er liegt hinter der Zone.' : behind === false ? ' Er liegt in oder vor der Zone – besser knapp dahinter.' : ''));
+    }
+    // 8 Bestätigung: Muster oder Kerze
+    {
+      let pro = null, wait = null, contra = null; const P = window.__pat;
+      if (P) {
+        const E = patEnv(), cand = S.drawings.filter((x) => x.type === 'pat').map((x) => ({ k: x.k, pts: x.pts })).concat(P.found.map((f) => ({ k: f.k, pts: f.pts })));
+        for (const c of cand) {
+          const A = P.analyse({ type: 'pat', k: c.k, pts: c.pts }, E); if (!A.def || !A.lv || A.verdict === 'bad' || !A.I || Math.max(...A.I) < n - 60) continue;
+          for (const lv of [A.lv, A.lv2]) {
+            if (!lv) continue; const conf = A.state === 'conf' && (!A.lv2 || (lv.dir > 0 ? last.c > lv.entry : last.c < lv.entry));
+            if (conf && lv.dir === s) pro = pro || A.def.n; else if (conf) contra = contra || A.def.n; else if (A.state === 'wait' && lv.dir === s) wait = wait || A.def.n;
+          }
+        }
+      }
+      const pv = candles[n - 2], kz = pv && (long ? last.c > last.o && last.c > pv.h : last.c < last.o && last.c < pv.l);
+      add('conf', 'Bestätigung:', pro ? 2 : contra ? 0 : wait || kz ? 1 : 0, pro ? 'Bestätigtes Muster in Trade-Richtung: ' + pro + '.' : contra ? 'Achtung: bestätigtes Gegenmuster (' + contra + ').' : wait ? 'Muster «' + wait + '» ist da, aber noch nicht bestätigt – Schlusskurs jenseits der Linie abwarten.' : kz ? 'Die letzte Kerze schliesst ' + (long ? 'über dem Vorhoch' : 'unter dem Vortief') + ' – eine einfache Bestätigung, aber kein Muster.' : 'Keine Bestätigung sichtbar – weder ein Muster noch eine Kerze in Trade-Richtung.');
+    }
+    const bad = items.filter((c) => c.s === 'bad').length, q = max ? pts / max : 0;
+    const v = geo ? 'bad' : q >= 0.75 && !bad ? 'ok' : q >= 0.5 && bad <= 1 ? 'mid' : 'bad';
+    return { long, e, tg, st, risk, crv, items, pts, max, v, vt: { ok: 'Der Trade passt', mid: 'Nur mit Vorbehalt', bad: 'Besser auslassen' }[v] };
+  }
+  // Checklisten-Fenster im Chart: erscheint, sobald eine Long-/Short-Position angeklickt oder eingezeichnet ist
+  const trBox = document.createElement('aside'); trBox.id = 'trBox'; trBox.className = 'patbox'; trBox.hidden = true; trBox.setAttribute('aria-label', 'Trade-Checkliste');
+  let trSig = '', trOff = null;
+  function tradePanel(d) {
+    if (!trBox.parentNode) { const host = document.getElementById('patBox'); if (host && host.parentNode) host.parentNode.appendChild(trBox); else return; }
+    if (!d || d === trOff || !candles.length) { if (!d) trOff = null; if (!trBox.hidden) { trBox.hidden = true; trSig = ''; } return; }
+    const sg = JSON.stringify(d.pts) + candles.length + candles[candles.length - 1].c + zones.length + (window.__pat ? window.__pat.found.length : 0) + S.risk;
+    if (sg === trSig) return; trSig = sg;
+    const T = tradeCheck(d), pc = (x) => ((x - T.e) / T.e * 100 > 0 ? '+' : '') + ((x - T.e) / T.e * 100).toFixed(1) + ' %';
+    let h = '<div class="ph"><div><b>Trade-Checkliste</b><span>' + (T.long ? 'Long' : 'Short') + ' · ' + symOf(S.sym).n + ' · ' + TFL[S.tf] + '</span></div><button data-a="close" aria-label="Schliessen" title="Schliessen">×</button></div>';
+    h += '<div class="pv ' + T.v + '">' + T.vt + ' · ' + T.pts + ' von ' + T.max + ' Punkten</div>';
+    h += '<ul>' + T.items.map((c) => '<li class="' + c.s + '"><b>' + c.q + '</b> ' + c.t + '</li>').join('') + '</ul>';
+    h += '<dl><dt>Einstieg</dt><dd>' + fmt(T.e) + '</dd><dt>Stop</dt><dd>' + fmt(T.st) + ' (' + pc(T.st) + ')</dd><dt>Ziel</dt><dd>' + fmt(T.tg) + ' (' + pc(T.tg) + ')</dd>';
+    if (T.risk) h += '<dt>Grösse</dt><dd>' + (S.risk / T.risk).toFixed(4) + ' Stück bei ' + fmt(S.risk) + ' Risiko</dd>';
+    h += '</dl><div class="pb"><button class="tb" data-a="lex">Checkliste erklärt</button></div>';
+    h += '<p class="pn">Die Liste rechnet neu, sobald Sie Einstieg, Ziel oder Stop verschieben. Faustregeln, keine Anlageberatung.</p>';
+    trBox.innerHTML = h; trBox.hidden = false;
+  }
+  trBox.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'close') { trOff = sel; trBox.hidden = true; trSig = ''; }
+    else if (b.dataset.a === 'lex') { const l = document.querySelector('[data-pg="lex"]'); if (window.__lex && window.__lex.goto) window.__lex.goto('check'); else if (l) l.click(); }
+  });
   function assess() {
     const n = candles.length, last = candles[n - 1].c, val = (id) => { const q = EMAS.findIndex((e) => e.id === id), v = ema[q] && ema[q][n - 1]; return isNaN(v) ? null : v; };
     const d50 = val('d50'), d200 = val('d200'), r = rsi[n - 1];
@@ -1150,18 +1248,10 @@
     if (!isNaN(atr)) h += row('', 'Übliche Schwankung je Kerze (ATR 14): ' + fmt(atr) + '.');
     h += '</ul><h3>Trade-Bewertung</h3>';
     if (sel && sel.type === 'pos') {
-      const e = sel.pts[0].p, tg = sel.pts[1].p, st = sel.pts[2].p, long = tg >= e, risk = Math.abs(e - st), crv = risk ? Math.abs(tg - e) / risk : 0;
-      let pts = 0, max = 0; const chk = (ok, t) => { max += 2; pts += ok; return row(ok === 2 ? 'ok' : ok === 1 ? 'mid' : 'bad', t); };
-      h += '<p>' + (long ? 'Long' : 'Short') + ' · Einstieg ' + fmt(e) + ' · Ziel ' + fmt(tg) + ' · Stop ' + fmt(st) + '</p><ul>';
-      if ((st - e) * (tg - e) >= 0) h += row('bad', 'Ziel und Stop liegen auf derselben Seite des Einstiegs – bitte korrigieren.');
-      h += chk(crv >= 2 ? 2 : crv >= 1 ? 1 : 0, 'Chance/Risiko ' + crv.toFixed(1) + (crv >= 2 ? ' – gut (ab 2).' : crv >= 1 ? ' – mässig, besser ab 2.' : ' – schlecht: Sie riskieren mehr, als Sie gewinnen können.'));
-      if (d50 != null && d200 != null) h += chk(trend === (long ? 1 : -1) ? 2 : trend === 0 ? 1 : 0, trend === (long ? 1 : -1) ? 'Richtung passt zum Trend.' : trend === 0 ? 'Kein klarer Trend als Rückenwind.' : 'Trade läuft gegen den Trend.');
-      if (!isNaN(r)) h += chk(long ? (r > 70 ? 0 : r < 45 ? 2 : 1) : (r < 30 ? 0 : r > 55 ? 2 : 1), long ? (r > 70 ? 'Long bei überkauftem RSI – ungünstiger Zeitpunkt.' : r < 45 ? 'RSI tief – Platz nach oben.' : 'RSI neutral.') : (r < 30 ? 'Short bei überverkauftem RSI – ungünstiger Zeitpunkt.' : r > 55 ? 'RSI hoch – Platz nach unten.' : 'RSI neutral.'));
-      if (!isNaN(atr)) { const k = risk / atr; h += chk(k < 1 ? 0 : k > 6 ? 1 : 2, 'Stop-Abstand ' + k.toFixed(1) + ' × ATR' + (k < 1 ? ' – sehr eng, wird leicht ausgelöst.' : k > 6 ? ' – weit; kleinere Position wählen.' : ' – angemessen.')); }
-      const lo = Math.min(e, tg), hi = Math.max(e, tg), blk = EMAS.filter((x, q) => S.emaOn[x.id] && ema[q] && ema[q][n - 1] > lo && ema[q][n - 1] < hi);
-      h += chk(blk.length ? 1 : 2, blk.length ? 'Auf dem Weg zum Ziel: ' + blk.map((x) => x.n + ' (' + fmt(ema[EMAS.indexOf(x)][n - 1]) + ')').join(', ') + ' – möglicher ' + (long ? 'Widerstand' : 'Halt') + '.' : 'Keine eingeschaltete EMA zwischen Einstieg und Ziel.');
-      h += '</ul><p class="score">Bewertung: ' + pts + ' von ' + max + ' Punkten</p>';
-      if (risk) h += '<p>Bei ' + fmt(S.risk) + ' Risiko: Positionsgrösse <b>' + (S.risk / risk).toFixed(4) + '</b> Stück (' + fmt(S.risk / risk * e) + ' Gegenwert), möglicher Gewinn ' + fmt(S.risk * crv) + '.</p>';
+      const T = tradeCheck(sel);
+      h += '<p>' + (T.long ? 'Long' : 'Short') + ' · Einstieg ' + fmt(T.e) + ' · Ziel ' + fmt(T.tg) + ' · Stop ' + fmt(T.st) + '</p><ul>' + T.items.map((c) => row(c.s, '<b>' + c.q + '</b> ' + c.t)).join('');
+      h += '</ul><p class="score">' + T.vt + ' · ' + T.pts + ' von ' + T.max + ' Punkten</p>';
+      if (T.risk) h += '<p>Bei ' + fmt(S.risk) + ' Risiko: Positionsgrösse <b>' + (S.risk / T.risk).toFixed(4) + '</b> Stück (' + fmt(S.risk / T.risk * T.e) + ' Gegenwert), möglicher Gewinn ' + fmt(S.risk * T.crv) + '.</p>';
     } else h += '<p>Zeichnen Sie eine Long- oder Short-Position (▲ ▼) ein und klicken Sie sie an – dann wird sie hier bewertet.</p>';
     if (h !== assistHtml) { assistHtml = h; $('assistBody').innerHTML = h; }
   }

@@ -278,6 +278,7 @@
   // Wendepunkte (Hoch/Tief im Umkreis von k Kerzen) in mehreren Grössen suchen, daraus Muster bilden
   // und mit denselben Regeln prüfen wie von Hand eingezeichnete. Nur was «passt», wird gemeldet.
   let found = [], scanSig = '', scanT = 0;
+  const GC = ['#4fc3f7', '#ffb74d', '#ce93d8', '#aed581', '#f48fb1', '#fff176']; // je Fund eine eigene Farbe
   function pivots(cs, a, b, k) {
     const out = [];
     for (let i = a + k; i <= b - k; i++) {
@@ -323,12 +324,12 @@
     res.sort((x, y) => x.mids - y.mids || (y.i1 - y.i0) - (x.i1 - x.i0));
     const keep = [];
     for (const r of res) {
-      const clash = keep.some((q) => q.g === r.g && (Math.min(q.i1, r.i1) - Math.max(q.i0, r.i0)) > 0.5 * Math.min(q.i1 - q.i0, r.i1 - r.i0));
+      const clash = keep.some((q) => { const ov = (Math.min(q.i1, r.i1) - Math.max(q.i0, r.i0)) / Math.max(1, Math.min(q.i1 - q.i0, r.i1 - r.i0)); return ov > (q.g === r.g ? 0.3 : 0.7); });
       if (!clash) keep.push(r);
     }
     // offene Funde zuerst, dann die jüngsten abgeschlossenen (gescheitert oder Ziel erreicht) als Rückblick
     const byEnd = (x, y) => y.i1 - x.i1, open = keep.filter(live).sort(byEnd), old = keep.filter((f) => !live(f)).sort(byEnd).slice(0, 5);
-    return open.concat(old).slice(0, 12);
+    const all = open.concat(old).slice(0, 12); all.forEach((f, i) => { f.col = GC[i % GC.length]; }); return all;
   }
   const placed = (f) => C.S.drawings.some((d) => d.type === 'pat' && d.k === f.k && d.pts[0] && d.pts[0].t === f.pts[0].t);
   const live = (f) => f.state === 'wait' || f.state === 'conf';
@@ -339,20 +340,37 @@
     const s = cs.length + ':' + cs[0].t + ':' + cs[cs.length - 1].t; if (s === scanSig) return;
     scanSig = s; clearTimeout(scanT); scanT = setTimeout(() => { if (lastE) { found = scan(lastE); badge(); C.pat.redraw(); } }, 250);
   }
-  // Noch offene Funde blass im Chart andeuten
+  // Noch offene Funde im Chart andeuten: je Fund eigene Farbe, getönte Fläche und Namensschild
   function ghosts(ctx, E) {
     if (!found.length) return;
-    ctx.save(); ctx.strokeStyle = '#8fd3ff'; ctx.fillStyle = '#8fd3ff'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.save(); ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.font = '600 12px Inter,"Segoe UI",sans-serif'; ctx.textBaseline = 'middle';
     const used = [];
     for (const f of found) {
       if (!live(f) || placed(f)) continue;
-      const P = f.pts.map(E.px), def = BY[f.k]; ctx.globalAlpha = 0.7; ctx.beginPath();
+      const P = f.pts.map(E.px), def = BY[f.k], poly = def.g === 'rev' ? P : [P[0], P[1], P[3], P[2]];
+      ctx.strokeStyle = f.col; ctx.fillStyle = f.col;
+      ctx.globalAlpha = 0.1; ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.setLineDash([6, 4]); ctx.beginPath();
       if (def.g === 'rev') P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); else { ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.moveTo(P[2].x, P[2].y); ctx.lineTo(P[3].x, P[3].y); }
-      ctx.stroke(); const top = P.reduce((m, p) => p.y < m.y ? p : m, P[0]); let lx = top.x + 6, ly = top.y - 6;
-      while (used.some((u) => Math.abs(u.x - lx) < 190 && Math.abs(u.y - ly) < 14)) ly -= 15; // Beschriftungen nicht übereinander
-      used.push({ x: lx, y: ly }); ctx.globalAlpha = 0.95; ctx.fillText(def.n + '?', lx, ly);
+      ctx.stroke(); ctx.setLineDash([]);
+      for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); }
+      // Namensschild in der Farbe des Musters, über dessen höchstem Punkt; Schilder weichen einander aus
+      const top = P.reduce((m, p) => p.y < m.y ? p : m, P[0]), text = def.n + ' · ' + (f.state === 'conf' ? 'bestätigt' : 'offen'), w = ctx.measureText(text).width + 14;
+      let lx = Math.max(4, Math.min(E.cw - w - 4, top.x - w / 2)), ly = Math.max(52, top.y - 18);
+      while (used.some((u) => lx < u.x + u.w + 4 && lx + w + 4 > u.x && Math.abs(u.y - ly) < 22)) ly += 23;
+      used.push({ x: lx, y: ly, w });
+      ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(lx + w / 2, ly); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = f.col; ctx.fillRect(lx, ly - 10, w, 20); ctx.fillStyle = '#0a101c'; ctx.textAlign = 'left'; ctx.fillText(text, lx + 7, ly + 0.5);
     }
     ctx.restore();
+  }
+  function open(i) {
+    const f = found[i]; if (!f || !lastE) return;
+    // Fund in den Chart holen: Ausschnitt dorthin schieben, Muster als Zeichnung anlegen (öffnet die Prüfung)
+    const n = lastE.candles.length, vis = lastE.cw / lastE.barW; C.view.right = Math.min(n + 8, f.i1 + vis * 0.45); C.view.auto = true;
+    if (placed(f)) C.pat.select(C.S.drawings.find((d) => d.type === 'pat' && d.k === f.k && d.pts[0].t === f.pts[0].t));
+    else C.pat.add({ type: 'pat', k: f.k, color: C.pat.color(), pts: JSON.parse(JSON.stringify(f.pts)) });
+    badge(); C.pat.redraw();
   }
 
   // ---------- Auswahl-Menü ----------
@@ -363,7 +381,7 @@
     let h = '<div class="pm-h">Chartmuster</div><label class="pm-c"><input type="checkbox" id="patAuto"' + (on ? ' checked' : '') + '> Muster automatisch erkennen</label>';
     if (on) {
       h += '<div class="pm-g">Automatisch erkannt' + (found.length ? ' (' + found.length + ')' : '') + '</div>';
-      h += found.length ? found.map((f, i) => '<button data-f="' + i + '" class="st-' + f.state + '"><b>' + BY[f.k].n + (placed(f) ? ' ✓' : '') + '</b><span>bis ' + (cs[f.i1] ? when(cs[f.i1].t) : '') + ' · ' + STW[f.state] + '</span></button>').join('')
+      h += found.length ? found.map((f, i) => '<button data-f="' + i + '" class="st-' + f.state + '"><b><i class="pm-d" style="background:' + (live(f) ? f.col : 'transparent') + '"></i>' + BY[f.k].n + (placed(f) ? ' ✓' : '') + '</b><span>bis ' + (cs[f.i1] ? when(cs[f.i1].t) : '') + ' · ' + STW[f.state] + '</span></button>').join('')
         : '<div class="pm-n">In den letzten 600 Kerzen dieser Zeiteinheit passt kein Muster zu den Regeln.</div>';
     }
     h += '<div class="pm-h pm-2">Als Vorlage einzeichnen<span>Muster wählen, dann in den Chart klicken. Punkte danach auf die Kerzen ziehen.</span></div>' +
@@ -377,14 +395,9 @@
   menu.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.k) { menu.hidden = true; C.pat.setTool('pat:' + b.dataset.k); return; }
-    const f = found[+b.dataset.f]; if (!f || !lastE) return; menu.hidden = true;
-    // Fund in den Chart holen: Ausschnitt dorthin schieben, Muster als Zeichnung anlegen (öffnet die Prüfung)
-    const n = lastE.candles.length, vis = lastE.cw / lastE.barW; C.view.right = Math.min(n + 8, f.i1 + vis * 0.45); C.view.auto = true;
-    if (placed(f)) C.pat.select(C.S.drawings.find((d) => d.type === 'pat' && d.k === f.k && d.pts[0].t === f.pts[0].t));
-    else C.pat.add({ type: 'pat', k: f.k, color: C.pat.color(), pts: JSON.parse(JSON.stringify(f.pts)) });
-    badge(); C.pat.redraw();
+    if (b.dataset.f) { menu.hidden = true; open(+b.dataset.f); }
   });
   document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#patMenu')) menu.hidden = true; });
 
-  window.__pat = { draw, hit, make, panel, analyse, snap, scan, ghosts, list: PATS, get found() { return found; } };
+  window.__pat = { draw, hit, make, panel, analyse, snap, scan, ghosts, open, list: PATS, get found() { return found; } };
 })();
