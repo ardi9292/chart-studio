@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.20.0';
+  const VERSION = '0.21.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -166,8 +166,8 @@
       if (cnt >= 2) out.push({ lo: mid - half, hi: mid + half, n: cnt, sc: cnt + 2 * last / n });
       q = e;
     }
-    // je die fünf nächsten Zonen über und unter dem Kurs
-    const px = candles[candles.length - 1].c, best = (f) => out.filter(f).sort((x, y) => Math.abs(x.lo + x.hi - 2 * px) - Math.abs(y.lo + y.hi - 2 * px)).slice(0, 5);
+    // je die fünf nächsten Zonen über und unter dem Kurs, dazu weiter entfernt je die sechs stärksten (mindestens drei Berührungen)
+    const px = candles[candles.length - 1].c, best = (f) => { const all = out.filter(f).sort((x, y) => Math.abs(x.lo + x.hi - 2 * px) - Math.abs(y.lo + y.hi - 2 * px)); return all.slice(0, 5).concat(all.slice(5).filter((z) => z.n >= 3).sort((x, y) => y.sc - x.sc).slice(0, 6)); };
     const sel = best((z) => z.hi < px).concat(best((z) => z.hi >= px)); out.length = 0; out.push(...sel);
     // Preise mit dem meisten Volumen (Näherung wie beim Volumenprofil)
     const AW = A; // Volumen nur aus den Tageskerzen: frühere Jahre hatten ganz andere Umsätze

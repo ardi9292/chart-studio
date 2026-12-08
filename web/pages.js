@@ -32,6 +32,21 @@
   // ---------- Fear & Greed ----------
   let fg = null;
   const fgCol = (v) => v < 25 ? '#f0525a' : v < 45 ? '#f59e42' : v <= 55 ? '#e8eaec' : v <= 75 ? '#86d98a' : '#22c55e';
+  // Tacho: Halbkreis von 0 (links, extreme Angst) bis 100 (rechts, extreme Gier) mit Zeiger
+  function gauge(e) {
+    const { x, w, h } = prep($('fgGauge')), R = Math.min(w / 2 - 20, h - 64), cx = w / 2, cy = h - 46, th = Math.max(14, R * 0.16), ang = (v) => Math.PI * (1 + v / 100);
+    [[0, 25, '#f0525a', 'Extreme Angst'], [25, 45, '#f59e42', 'Angst'], [45, 55, '#e6d35a', 'Neutral'], [55, 75, '#86d98a', 'Gier'], [75, 100, '#22c55e', 'Extreme Gier']].forEach(([lo, hi, c, t]) => {
+      x.strokeStyle = c; x.lineWidth = th; x.globalAlpha = e.v >= lo && (e.v < hi || hi === 100) ? 1 : 0.38;
+      x.beginPath(); x.arc(cx, cy, R - th / 2, ang(lo) + 0.012, ang(hi) - 0.012); x.stroke(); x.globalAlpha = 1;
+      if (w > 520) { const m = ang((lo + hi) / 2); x.fillStyle = '#aab8cf'; x.textAlign = 'center'; x.fillText(t, cx + Math.cos(m) * (R + 4 + (Math.abs(Math.cos(m)) * 34)), cy + Math.sin(m) * (R + 12)); }
+    });
+    x.fillStyle = '#aab8cf'; x.textAlign = 'center';
+    for (const v of [0, 25, 50, 75, 100]) x.fillText(String(v), cx + Math.cos(ang(v)) * (R - th - 14), cy + Math.sin(ang(v)) * (R - th - 14));
+    const a = ang(e.v), nl = R - th - 30;
+    x.strokeStyle = '#e8eaec'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * nl, cy + Math.sin(a) * nl); x.stroke(); x.lineCap = 'butt';
+    x.fillStyle = '#e8eaec'; x.beginPath(); x.arc(cx, cy, 8, 0, 7); x.fill();
+    x.fillStyle = fgCol(e.v); x.font = '700 30px Inter,"Segoe UI",sans-serif'; x.fillText(e.v + ' · ' + (FNG[e.c] || e.c), cx, h - 16);
+  }
   async function loadFng() {
     if (!fg) {
       try {
@@ -43,6 +58,7 @@
     const set = (id, i) => { const e = fg[i]; if (!e) return; $(id).textContent = e.v + (id === 'fgNow' ? '' : ' · ' + (FNG[e.c] || e.c)); $(id).style.color = fgCol(e.v); };
     set('fgNow', 0); set('fg1', 1); set('fg7', 7); set('fg30', 30);
     $('fgCls').textContent = FNG[fg[0].c] || fg[0].c;
+    gauge(fg[0]);
     const { x, w, h } = prep($('fgCv')), L = 36, B = 22, pw = w - L - 8, ph = h - B - 6, a = fg.slice().reverse();
     const X = (i) => L + i / Math.max(1, a.length - 1) * pw, Y = (v) => 6 + (100 - v) / 100 * ph;
     [[0, 25, '#f0525a'], [25, 45, '#f59e42'], [55, 75, '#86d98a'], [75, 100, '#22c55e']].forEach(([lo, hi, c]) => { x.fillStyle = c; x.globalAlpha = 0.08; x.fillRect(L, Y(hi), pw, Y(lo) - Y(hi)); });

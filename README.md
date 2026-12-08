@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.20.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.21.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -82,6 +82,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.21.0 | Fear & Greed als Tacho; Unterstützungs- und Widerstandszonen auch weiter weg vom Kurs: zu den fünf nächsten je Seite kommen die sechs stärksten entfernten |
 | 0.20.0 | Heatmap-Seite: Kacheln für Krypto (CoinGecko) und Aktien (Twelve Data), Farbe nach Gewinn oder Verlust |
 | 0.19.0 | KI-Assistent (Anthropic-API) entfernt, damit keine Kosten nach Verbrauch entstehen; ein allenfalls gespeicherter Schlüssel wird gelöscht |
 | 0.18.0 | 6-Stunden- und 12-Stunden-Chart, Seitenleiste ein- und ausklappbar, Login-Prüfung und Speichern im eigenen Cloudflare-Konto (nach Einrichtung von Access) |
