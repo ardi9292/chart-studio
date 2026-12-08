@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.10.0';
+  const VERSION = '0.11.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -818,6 +818,11 @@
   cv.addEventListener('dblclick', (e) => { const m = pos(e); if (m.x >= cw) { view.auto = true; dirty = true; } else finishPath(); });
   cv.addEventListener('wheel', (e) => {
     e.preventDefault(); const m = pos(e);
+    if (m.x >= cw && m.y < ch) { // über der Preisachse: Preis zoomen, um den Preis unter der Maus
+      range(); const p0 = pAt(m.y), f = Math.exp(e.deltaY / 400), sp = view.pmax - view.pmin;
+      if (sp * f > 1e-6 * Math.abs(p0 || 1)) { view.auto = false; view.pmax = p0 + (view.pmax - p0) * f; view.pmin = p0 - (p0 - view.pmin) * f; }
+      dirty = true; return;
+    }
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) view.right += (e.deltaX || e.deltaY) / view.barW;
     else {
       const i0 = iAt(Math.min(m.x, cw));
