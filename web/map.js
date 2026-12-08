@@ -5,8 +5,11 @@
   const STABLE = /^(usdt|usdc|dai|usds|usde|fdusd|pyusd|tusd|usdd|usd1|usdf|usdtb|usdg|rlusd|busd|bsc-usd|susds|susde|buidl|usdy|usd0|eurc|xaut|paxg)$|^(w|st|cb|we|rs|ws|lb)(btc|eth|beth|teth|sol|bnb)$|wrapped|staked|bridged/i;
   const RNG = { '24h': { l: '24 Std', max: 3 }, '7d': { l: '7 Tage', max: 12 }, '30d': { l: '30 Tage', max: 25 }, '1y': { l: '1 Jahr', max: 80 } };
   const STOCKS = [
-    ['Technologie', 'AAPL', 'MSFT', 'NVDA', 'GOOGL', 'META', 'AVGO'], ['Konsum', 'AMZN', 'TSLA', 'WMT', 'COST'],
-    ['Finanzen', 'JPM', 'V', 'MA'], ['Gesundheit', 'LLY', 'UNH', 'JNJ'], ['Energie', 'XOM']
+    ['Technologie', 'AAPL', 'MSFT', 'NVDA', 'GOOGL', 'META', 'AVGO', 'ORCL', 'CRM', 'AMD', 'ADBE', 'CSCO', 'IBM', 'QCOM', 'INTC', 'NFLX', 'PLTR'],
+    ['Konsum', 'AMZN', 'TSLA', 'WMT', 'COST', 'HD', 'MCD', 'KO', 'PEP', 'PG', 'NKE', 'DIS'],
+    ['Finanzen', 'JPM', 'V', 'MA', 'BAC', 'GS', 'MS', 'WFC', 'AXP'],
+    ['Gesundheit', 'LLY', 'UNH', 'JNJ', 'ABBV', 'MRK', 'PFE', 'TMO', 'ABT'],
+    ['Energie und Industrie', 'XOM', 'CVX', 'CAT', 'BA', 'GE', 'UNP', 'LIN']
   ];
   const CHART = { btc: 'BTCUSDT', eth: 'ETHUSDT', sol: 'SOLUSDT' };
   let mode = 'crypto', rng = '24h', coins = [], coinsAt = 0, stocks = {}, rects = [], busy = false, timer = 0, stockTimer = 0;
@@ -104,12 +107,14 @@
     } catch (e) { msg('Krypto-Daten nicht geladen: ' + (e.message === 'Failed to fetch' ? 'keine Verbindung zu CoinGecko' : e.message)); }
     busy = false; if (mode === 'crypto') draw();
   }
-  // Twelve Data erlaubt im Gratis-Zugang 8 Abfragen je Minute: in Gruppen laden, Ergebnis 15 Minuten behalten
+  // Twelve Data erlaubt im Gratis-Zugang 8 Abfragen je Minute und 800 je Tag: in Gruppen laden,
+  // Ergebnis 1 Stunde behalten, bei geschlossener Börse 4 Stunden
+  const old = (q) => !q || Date.now() - q.t > (q.o === false ? 144e5 : 36e5);
   async function loadStocks() {
     clearTimeout(stockTimer);
     if (C.demo) { demoData(); msg('Demo-Daten, keine echten Kurse'); draw(); return; }
     if (!C.keys.td) { msg('Für Aktien fehlt der Twelve-Data-Schlüssel. Tragen Sie ihn unter Einstellungen ⚙ ein.'); draw(); return; }
-    const all = STOCKS.flatMap((g) => g.slice(1)), todo = all.filter((s) => !stocks[s] || Date.now() - stocks[s].t > 9e5).slice(0, 8);
+    const all = STOCKS.flatMap((g) => g.slice(1)), todo = all.filter((s) => old(stocks[s])).slice(0, 8);
     const state = () => { const have = all.filter((s) => stocks[s]).length, t = Math.min(...all.map((s) => stocks[s] ? stocks[s].t : Infinity)); return have + ' von ' + all.length + ' Titeln' + (have ? ' · ältester Stand ' + new Date(t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) : '') + ' · Quelle Twelve Data'; };
     if (!todo.length) { msg(state()); draw(); return; }
     busy = true; draw(); let limit = false, bad = '';
@@ -119,12 +124,12 @@
         if (j.code === 429) { limit = true; return; }
         if (j.code) { bad = j.code === 401 ? 'Schlüssel abgelehnt' : 'Fehler ' + j.code; return; }
         const price = +j.close, vol = +j.average_volume || +j.volume;
-        if (price > 0 && vol > 0) stocks[s] = { s, n: j.name || s, v: price * vol, p: +j.percent_change, price, t: Date.now() };
+        if (price > 0 && vol > 0) stocks[s] = { s, n: j.name || s, v: price * vol, p: +j.percent_change, price, o: j.is_market_open, t: Date.now() };
       } catch (e) { bad = 'keine Verbindung zu Twelve Data'; }
     }));
     busy = false; try { localStorage.setItem(SKEY, JSON.stringify({ stocks })); } catch (e) { /* ohne Speicher */ }
-    const more = all.some((s) => !stocks[s] || Date.now() - stocks[s].t > 9e5);
-    msg(bad ? 'Aktien nicht geladen: ' + bad : state() + (more ? ' · weitere folgen in einer Minute (Grenze von Twelve Data)' : ''));
+    const more = all.some((s) => old(stocks[s]));
+    msg(bad ? 'Aktien nicht geladen: ' + bad : state() + (more ? ' · je Minute kommen 8 dazu (Grenze von Twelve Data)' : ''));
     if (mode === 'stocks') { draw(); if (more && !bad && !$('pgMap').hidden) stockTimer = setTimeout(loadStocks, limit ? 65000 : 62000); }
   }
   function ui() {

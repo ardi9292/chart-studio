@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.30.1** (steht auch oben links in der App)
+**Aktuelle Version: 0.31.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -28,7 +28,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 - Zeichnen: Trendlinie, Strahl, Parallelkanal, Pfad mit Pfeil, waagrechte/senkrechte Linie, Rechteck, Fibonacci,
   Long-/Short-Position, Fixed-Range-Volumenprofil mit POC, Preisspanne, Freihand, Text.
 - Liquidations-Heatmap als eigener Tab (Schätzung aus Kurs und Volumen, keine Börsendaten).
-- Heatmap (Seitenleiste): Kacheln für Krypto (Grösse = Marktkapitalisierung; 24 Std, 7 Tage, 30 Tage, 1 Jahr) und 17 grosse US-Aktien nach Branche (Grösse = Handelsumsatz je Tag); Klick auf eine Kachel öffnet den Chart, wenn der Titel in der App ist.
+- Heatmap (Seitenleiste): Kacheln für Krypto (Grösse = Marktkapitalisierung; 24 Std, 7 Tage, 30 Tage, 1 Jahr) und 50 grosse US-Aktien nach Branche (Grösse = Handelsumsatz je Tag); Klick auf eine Kachel öffnet den Chart, wenn der Titel in der App ist.
 - Spot-Trading (Seitenleiste): Kauf- und Verkaufszonen für Bitcoin, Ethereum und Solana aus drei Merkmalen (Kurs unter bzw. weit über der EMA 200, Fear & Greed extrem, RSI überverkauft bzw. überkauft; Zone ab zwei von drei), auf Wochen- oder Tagesbasis; Verlauf seit 2017, Rückblick-Tabelle und Fächer, wie es nach früheren Tagen in derselben Zone weiterging.
 - Rainbow-Chart (Seitenleiste): Bitcoin-Wochenkurse auf logarithmischer Skala mit neun Farbbändern um eine Trendlinie; eigene Berechnung aus Binance-Kursen seit 2017.
 - Altcoin-Season-Index (Seitenleiste): Anteil der 50 grössten Coins, die in 90 oder 30 Tagen besser liefen als Bitcoin, als Tacho und Balkenliste; eigene Berechnung (Coin-Liste von CoinGecko, Kurse von Binance, eine Stunde zwischengespeichert).
@@ -45,7 +45,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 | Wechselkurs USD/CHF je Tag (Rechner) | Frankfurter (`api.frankfurter.dev`, Kurse der Europäischen Zentralbank) | keiner |
 | Bitcoin-Blockhöhe (Halving-Countdown) | mempool.space (`/api/blocks/tip/height`) | keiner |
 | Heatmap Krypto (Marktkapitalisierung, Veränderung) | CoinGecko (öffentlich) | keiner |
-| Heatmap Aktien (Tageskurs, Volumen) | Twelve Data (`/quote`, 8 Abfragen je Minute, 15 Minuten zwischengespeichert) | wie oben |
+| Heatmap Aktien (Tageskurs, Volumen) | Twelve Data (`/quote`, 8 Abfragen je Minute, 1 Stunde zwischengespeichert, bei geschlossener Börse 4 Stunden) | wie oben |
 | Bitcoin-ETF-Flows, Tagessummen | SoSoValue (`/analyses/total_crypto_spot_etf_fund_flow`) | kostenloser Schlüssel, in der App unter ⚙ eintragen |
 
 Schlüssel werden **nur im Browser** gespeichert (`localStorage`), nie in diesem Repository. `.gitignore` sperrt
@@ -93,6 +93,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.31.0 | Heatmap Aktien: 50 statt 17 Titel; Kurse 1 Stunde gültig (Börse zu: 4 Stunden), damit die Tagesgrenze von Twelve Data reicht |
 | 0.30.1 | Fehler behoben: Leiste oben war seit 0.30.0 zusammengedrückt (Stil des Halving-Balkens traf auch die Leiste) |
 | 0.30.0 | Neue Seite Halving-Countdown |
 | 0.29.0 | Rechner: eigene Käufe per Klick in den Chart eintragen, Käufe als Punkte im Chart |
