@@ -136,7 +136,7 @@
       if (b < a) add('mid', 'Das Muster liegt ausserhalb der geladenen Kerzen.');
       else {
         const t = (c, w) => add(c >= 2 ? 'ok' : c === 1 ? 'mid' : 'bad', w + ' Linie: ' + c + ' Berührung' + (c === 1 ? '' : 'en') + (c >= 3 ? ' – stark.' : c === 2 ? ' (mindestens 2 nötig).' : ' – zu wenig, mindestens 2 nötig.'));
-        t(tu, 'Obere'); t(tl, 'Untere');
+        t(tu, 'Obere'); t(tl, 'Untere'); out.geo.touch = tu + tl;
         add(viol === 0 ? 'ok' : viol <= 2 ? 'mid' : 'bad', viol === 0 ? 'Kein Schlusskurs ausserhalb der Linien.' : viol + ' Schlusskurs' + (viol === 1 ? '' : 'e') + ' ausserhalb der Linien' + (viol <= 2 ? '.' : ' – die Linien passen nicht zu den Kerzen.'));
       }
       // Ausbruch
@@ -243,7 +243,7 @@
   let cur = null, sig = '', lastE = null;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function panel(d, E) {
-    lastE = E;
+    lastE = E; autoCheck(E);
     if (!d) { if (cur) { cur = null; sig = ''; box.hidden = true; } return; }
     const cs = E.candles, s = JSON.stringify(d.pts) + d.k + cs.length + (cs.length ? cs[cs.length - 1].c : '');
     if (d === cur && s === sig) return;
@@ -274,17 +274,117 @@
     }
   });
 
+  // ---------- Automatische Erkennung ----------
+  // Wendepunkte (Hoch/Tief im Umkreis von k Kerzen) in mehreren Grössen suchen, daraus Muster bilden
+  // und mit denselben Regeln prüfen wie von Hand eingezeichnete. Nur was «passt», wird gemeldet.
+  let found = [], scanSig = '', scanT = 0;
+  function pivots(cs, a, b, k) {
+    const out = [];
+    for (let i = a + k; i <= b - k; i++) {
+      let hi = true, lo = true;
+      for (let j = i - k; j <= i + k && (hi || lo); j++) { if (cs[j].h > cs[i].h) hi = false; if (cs[j].l < cs[i].l) lo = false; }
+      if (hi === lo) continue;
+      const t = hi ? 1 : -1, p = hi ? cs[i].h : cs[i].l, last = out[out.length - 1];
+      if (last && last.t === t) { if (hi ? p > last.p : p < last.p) out[out.length - 1] = { i, t, p }; } else out.push({ i, t, p });
+    }
+    return out;
+  }
+  function scan(E) {
+    const cs = E.candles, n = cs.length, a = Math.max(0, n - 600), res = [];
+    if (n < 40) return res;
+    let rng = 0; for (let i = a; i < n; i++) rng += cs[i].h - cs[i].l; rng /= (n - a);
+    const pt = (i, p) => ({ t: cs[i].t, p });
+    const tryIt = (def, pts) => {
+      const A = analyse({ type: 'pat', k: def.k, pts }, E); if (A.verdict !== 'ok' || !A.lv || A.checks.some((c) => c.s === 'mid')) return; // automatisch nur, was ohne Abstriche passt
+      const H = Math.abs(A.lv.target - A.lv.entry); if (H < 3 * rng) return;               // zu klein gegenüber dem üblichen Kerzenausschlag
+      if (def.g === 'lin' && !def.flag && (A.geo.touch || 0) < 5) return;                    // vier Punkte allein ergeben immer irgendein Dreieck
+      res.push({ k: def.k, pts, state: A.state, i0: Math.min(...A.I), i1: Math.max(...A.I), mids: A.checks.filter((c) => c.s === 'mid').length, g: def.g === 'rev' ? 'r' + def.s : 'l' });
+    };
+    for (const k of [3, 5, 8, 13]) {
+      const pv = pivots(cs, a, n - 1, k);
+      for (let j = 0; j < pv.length; j++) {
+        for (const def of PATS) {
+          if (def.g !== 'rev') continue;
+          const m = def.tpl.length - 1, w = pv.slice(j, j + m); if (w.length < m || w[0].t !== -def.s) continue;
+          // Start: äusserster Kurs in der Zeit vor dem ersten Tief (so lang wie das Muster selbst)
+          const span = Math.max(5, w[m - 1].i - w[0].i); let si = -1, sv = -Infinity;
+          for (let i = Math.max(a, w[0].i - span); i < w[0].i; i++) { const v = def.s > 0 ? cs[i].h : -cs[i].l; if (v > sv) { sv = v; si = i; } }
+          if (si >= 0) tryIt(def, [pt(si, def.s * sv)].concat(w.map((q) => pt(q.i, q.p))));
+        }
+        for (let m = 5; m <= 8; m++) {
+          const w = pv.slice(j, j + m); if (w.length < m) break;
+          const hs = w.filter((q) => q.t > 0), ls = w.filter((q) => q.t < 0); if (hs.length < 2 || ls.length < 2) continue;
+          const pts = [pt(hs[0].i, hs[0].p), pt(hs[hs.length - 1].i, hs[hs.length - 1].p), pt(ls[0].i, ls[0].p), pt(ls[ls.length - 1].i, ls[ls.length - 1].p)];
+          for (const def of PATS) if (def.g === 'lin') tryIt(def, pts);
+        }
+      }
+    }
+    // Überlappende Funde derselben Art: den saubersten und längsten behalten
+    res.sort((x, y) => x.mids - y.mids || (y.i1 - y.i0) - (x.i1 - x.i0));
+    const keep = [];
+    for (const r of res) {
+      const clash = keep.some((q) => q.g === r.g && (Math.min(q.i1, r.i1) - Math.max(q.i0, r.i0)) > 0.5 * Math.min(q.i1 - q.i0, r.i1 - r.i0));
+      if (!clash) keep.push(r);
+    }
+    // offene Funde zuerst, dann die jüngsten abgeschlossenen (gescheitert oder Ziel erreicht) als Rückblick
+    const byEnd = (x, y) => y.i1 - x.i1, open = keep.filter(live).sort(byEnd), old = keep.filter((f) => !live(f)).sort(byEnd).slice(0, 5);
+    return open.concat(old).slice(0, 12);
+  }
+  const placed = (f) => C.S.drawings.some((d) => d.type === 'pat' && d.k === f.k && d.pts[0] && d.pts[0].t === f.pts[0].t);
+  const live = (f) => f.state === 'wait' || f.state === 'conf';
+  function badge() { const c = found.filter((f) => live(f) && !placed(f)).length; if (c) btn.dataset.n = c; else delete btn.dataset.n; if (!menu.hidden) fill(); }
+  function autoCheck(E) {
+    const cs = E.candles;
+    if (C.S.patAuto === false || !cs.length) { if (found.length) { found = []; scanSig = ''; badge(); } return; }
+    const s = cs.length + ':' + cs[0].t + ':' + cs[cs.length - 1].t; if (s === scanSig) return;
+    scanSig = s; clearTimeout(scanT); scanT = setTimeout(() => { if (lastE) { found = scan(lastE); badge(); C.pat.redraw(); } }, 250);
+  }
+  // Noch offene Funde blass im Chart andeuten
+  function ghosts(ctx, E) {
+    if (!found.length) return;
+    ctx.save(); ctx.strokeStyle = '#8fd3ff'; ctx.fillStyle = '#8fd3ff'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    const used = [];
+    for (const f of found) {
+      if (!live(f) || placed(f)) continue;
+      const P = f.pts.map(E.px), def = BY[f.k]; ctx.globalAlpha = 0.7; ctx.beginPath();
+      if (def.g === 'rev') P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); else { ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.moveTo(P[2].x, P[2].y); ctx.lineTo(P[3].x, P[3].y); }
+      ctx.stroke(); const top = P.reduce((m, p) => p.y < m.y ? p : m, P[0]); let lx = top.x + 6, ly = top.y - 6;
+      while (used.some((u) => Math.abs(u.x - lx) < 190 && Math.abs(u.y - ly) < 14)) ly -= 15; // Beschriftungen nicht übereinander
+      used.push({ x: lx, y: ly }); ctx.globalAlpha = 0.95; ctx.fillText(def.n + '?', lx, ly);
+    }
+    ctx.restore();
+  }
+
   // ---------- Auswahl-Menü ----------
   const btn = $('patBtn'), menu = document.createElement('div'); menu.id = 'patMenu'; menu.className = 'patmenu'; menu.hidden = true;
-  menu.innerHTML = '<div class="pm-h">Chartmuster als Vorlage<span>Muster wählen, dann in den Chart klicken. Punkte danach auf die Kerzen ziehen.</span></div>' +
-    GROUPS.map(([t, ks]) => '<div class="pm-g">' + t + '</div>' + ks.map((k) => '<button data-k="' + k + '"><b>' + BY[k].n + '</b><span>' + BY[k].en + '</span></button>').join('')).join('');
+  const STW = { wait: 'wartet auf Bestätigung', conf: 'bestätigt', done: 'Ziel erreicht', fail: 'gescheitert' };
+  function fill() {
+    const on = C.S.patAuto !== false, cs = lastE ? lastE.candles : [];
+    let h = '<div class="pm-h">Chartmuster</div><label class="pm-c"><input type="checkbox" id="patAuto"' + (on ? ' checked' : '') + '> Muster automatisch erkennen</label>';
+    if (on) {
+      h += '<div class="pm-g">Automatisch erkannt' + (found.length ? ' (' + found.length + ')' : '') + '</div>';
+      h += found.length ? found.map((f, i) => '<button data-f="' + i + '" class="st-' + f.state + '"><b>' + BY[f.k].n + (placed(f) ? ' ✓' : '') + '</b><span>bis ' + (cs[f.i1] ? when(cs[f.i1].t) : '') + ' · ' + STW[f.state] + '</span></button>').join('')
+        : '<div class="pm-n">In den letzten 600 Kerzen dieser Zeiteinheit passt kein Muster zu den Regeln.</div>';
+    }
+    h += '<div class="pm-h pm-2">Als Vorlage einzeichnen<span>Muster wählen, dann in den Chart klicken. Punkte danach auf die Kerzen ziehen.</span></div>' +
+      GROUPS.map(([t, ks]) => '<div class="pm-g">' + t + '</div>' + ks.map((k) => '<button data-k="' + k + '"><b>' + BY[k].n + '</b><span>' + BY[k].en + '</span></button>').join('')).join('');
+    menu.innerHTML = h;
+  }
   document.body.appendChild(menu);
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation(); menu.hidden = !menu.hidden;
-    if (!menu.hidden) { const r = btn.getBoundingClientRect(); menu.style.left = Math.min(r.right + 6, window.innerWidth - menu.offsetWidth - 6) + 'px'; menu.style.top = Math.max(6, Math.min(r.top - 60, window.innerHeight - menu.offsetHeight - 6)) + 'px'; }
+  const place = () => { const r = btn.getBoundingClientRect(); menu.style.left = Math.max(6, Math.min(r.right + 6, window.innerWidth - menu.offsetWidth - 6)) + 'px'; menu.style.top = Math.max(6, Math.min(r.top - 60, window.innerHeight - menu.offsetHeight - 6)) + 'px'; };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; if (!menu.hidden) { fill(); place(); } });
+  menu.addEventListener('change', (e) => { if (e.target.id !== 'patAuto') return; C.S.patAuto = e.target.checked; scanSig = ''; if (!e.target.checked) found = []; C.pat.touch(); badge(); fill(); place(); });
+  menu.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.k) { menu.hidden = true; C.pat.setTool('pat:' + b.dataset.k); return; }
+    const f = found[+b.dataset.f]; if (!f || !lastE) return; menu.hidden = true;
+    // Fund in den Chart holen: Ausschnitt dorthin schieben, Muster als Zeichnung anlegen (öffnet die Prüfung)
+    const n = lastE.candles.length, vis = lastE.cw / lastE.barW; C.view.right = Math.min(n + 8, f.i1 + vis * 0.45); C.view.auto = true;
+    if (placed(f)) C.pat.select(C.S.drawings.find((d) => d.type === 'pat' && d.k === f.k && d.pts[0].t === f.pts[0].t));
+    else C.pat.add({ type: 'pat', k: f.k, color: C.pat.color(), pts: JSON.parse(JSON.stringify(f.pts)) });
+    badge(); C.pat.redraw();
   });
-  menu.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; menu.hidden = true; C.pat.setTool('pat:' + b.dataset.k); });
   document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#patMenu')) menu.hidden = true; });
 
-  window.__pat = { draw, hit, make, panel, analyse, snap, list: PATS };
+  window.__pat = { draw, hit, make, panel, analyse, snap, scan, ghosts, list: PATS, get found() { return found; } };
 })();

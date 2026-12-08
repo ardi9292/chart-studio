@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.34.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.35.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -94,6 +94,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.35.0 | Chartmuster werden automatisch erkannt: Suche in den letzten 600 Kerzen, offene Funde blass im Chart, Liste mit Status im Muster-Menü, Klick öffnet die Prüfung; abschaltbar |
 | 0.34.0 | Chartmuster als Vorlage (Werkzeug «W»): 13 Muster einzeichnen, an Kerzen ausrichten, nach Regeln prüfen; zeigt Einstieg, Bestätigung, Stop, Ziel und trägt sie auf Wunsch als Position ein |
 | 0.33.0 | Design: weniger Zonen als Vorgabe (je Seite die zwei nächsten und die stärkste, Schalter «Alle Zonen zeigen»), Handy mit Leiste unten und «Mehr», Zeichenwerkzeuge am Handy einklappbar, Stand und Quelle als eigene Zeile, ein Farbton für Chart und Seiten, Karten gleich hoch, Schrift mindestens 12 px |
 | 0.32.0 | Design-Durchsicht: Leiste oben bricht um statt Knöpfe abzuschneiden, Zonen-Beschriftung am linken Rand ohne Überlappung, einheitliche Symbole in der Seitenleiste, Handy: Spot-Karten untereinander, lesbare Kurszeile; Rechner-Beschriftung repariert |

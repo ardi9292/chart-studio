@@ -234,3 +234,7 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .patbox p{margin:6px 0}.patbox .pn{color:#8a99b3;font-size:12px}
 .patbox .pb{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.patbox .pb .tb{border-radius:8px;height:32px}
 @media (max-width:700px){.patbox{position:fixed;left:0;right:0;top:auto;bottom:calc(57px + env(safe-area-inset-bottom));width:auto;max-height:40vh;border-radius:12px 12px 0 0;z-index:15}}
+#patBtn{position:relative}#patBtn[data-n]::after{content:attr(data-n);position:absolute;right:1px;top:0;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#4fb6e3;color:#00121c;font:700 10px/15px Inter,"Segoe UI",sans-serif;text-align:center}
+.patmenu .pm-c{display:flex;align-items:center;gap:8px;padding:2px 8px 6px;font-size:13px}.patmenu .pm-n{color:#8a99b3;font-size:12px;padding:2px 8px 6px}
+.patmenu .pm-2{border-top:1px solid #26344f;margin-top:8px;padding-top:10px}
+.patmenu button.st-conf span{color:#69f0ae}.patmenu button.st-wait span{color:#f5c518}.patmenu button.st-fail span{color:#ff8a80}
