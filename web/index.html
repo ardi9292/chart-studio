@@ -147,7 +147,7 @@
     <div class="card"><div class="k">Aktuelles Band</div><div id="rbBand" class="mid">–</div></div>
     <div class="card"><div class="k">Mitte des Regenbogens heute</div><div id="rbMid" class="mid">–</div></div>
     <div class="card"><div class="k">Regenbogen heute von bis</div><div id="rbRange" class="mid small">–</div></div></div>
-  <div class="card"><canvas id="rbCv" class="pc tall"></canvas><div id="rbLegend" class="lgd"></div></div>
+  <div class="card"><div class="k">Ziehen verschiebt, Mausrad zoomt, Doppelklick zeigt wieder alles. Der Cursor zeigt Preis, Datum und die Preise aller Bänder.</div><canvas id="rbCv" class="pc tall"></canvas><div id="rbLegend" class="lgd"></div></div>
   <p class="k">So wird gerechnet: Durch die Wochenkurse wird eine Trendlinie gelegt (Logarithmus des Kurses gegen Logarithmus der Tage seit dem ersten Bitcoin-Block). Der Abstand zwischen der grössten Abweichung nach unten und nach oben wird in neun gleich breite Bänder geteilt und ein Jahr in die Zukunft verlängert. Die Bänder des bekannten Rainbow-Charts von Blockchaincenter liegen leicht anders, weil dieser Kurse seit 2010 verwendet.</p>
 </section>
 <section id="pgAlt" class="pg" hidden>
@@ -155,6 +155,7 @@
   <p class="sub">Anteil der 50 grössten Coins (ohne Stablecoins), die besser liefen als Bitcoin. Ab 75 spricht man von Altcoin-Season, bis 25 von Bitcoin-Season. Eigene Berechnung aus Binance-Kursen.</p>
   <div class="row"><div id="altRng" class="seg"><button class="tb" data-d="90">90 Tage</button><button class="tb" data-d="30">30 Tage</button></div><button id="altReload" class="tb">Neu laden</button><span id="altMsg" class="k" role="status"></span></div>
   <div class="card"><canvas id="altGauge" class="gauge" role="img" aria-label="Tacho des Altcoin-Season-Index"></canvas></div>
+  <div class="card"><div class="k">Verlauf über die Jahre · <span id="altHistMsg"></span></div><canvas id="altHist" class="pc"></canvas></div>
   <div class="card"><div class="k">Kursveränderung je Coin im Vergleich zu Bitcoin (gestrichelte Linie)</div><canvas id="altCv" class="pc"></canvas></div>
   <p class="k">Coins, die Binance nicht führt oder die noch keine 90 Tage gehandelt werden, sind nicht dabei; dafür rücken die nächstgrösseren nach. Der Wert kann deshalb leicht vom Index anderer Seiten abweichen.</p>
 </section>
