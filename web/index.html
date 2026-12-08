@@ -19,6 +19,7 @@
   <div class="brand"><span class="logo" aria-hidden="true">₿</span><b>Chart Studio</b><button id="sideMin" title="Seitenleiste ein- oder ausklappen" aria-label="Seitenleiste ein- oder ausklappen">«</button></div>
   <button data-pg="chart"><i>▥</i><span>Chart</span></button>
   <div class="sh">Werkzeuge</div>
+  <button data-pg="map"><i>▦</i><span>Heatmap</span></button>
   <button data-pg="fng"><i>◐</i><span>Fear &amp; Greed</span></button>
   <button data-pg="etf"><i>▮</i><span>Bitcoin-ETF-Flows</span></button>
   <button data-pg="calc"><i>∑</i><span>Rechner</span></button>
@@ -102,6 +103,15 @@
 </main>
 <footer id="legend" class="legend"></footer>
 </div>
+<section id="pgMap" class="pg wide" hidden>
+  <h1>Heatmap</h1>
+  <p class="sub">Wer hat gewonnen, wer verloren? Grün = gestiegen, rot = gefallen; je kräftiger die Farbe, desto grösser die Bewegung.</p>
+  <div class="row"><div id="mapMode" class="seg"><button class="tb" data-m="crypto">Krypto</button><button class="tb" data-m="stocks">Aktien</button></div>
+    <div id="mapRng" class="seg"><button class="tb" data-r="24h">24 Std</button><button class="tb" data-r="7d">7 Tage</button><button class="tb" data-r="30d">30 Tage</button><button class="tb" data-r="1y">1 Jahr</button></div>
+    <span id="mapMsg" class="k" role="status"></span></div>
+  <div id="mapWrap" class="mapwrap"><canvas id="mapCv"></canvas><div id="mapTip" class="maptip" hidden></div></div>
+  <p id="mapNote" class="k"></p>
+</section>
 <section id="pgFng" class="pg" hidden>
   <h1>Fear &amp; Greed Index</h1>
   <p class="sub">Stimmung am Krypto-Markt, 0 = extreme Angst, 100 = extreme Gier. Quelle: alternative.me, einmal täglich neu.</p>
@@ -155,6 +165,7 @@
   </form>
 </dialog>
 <script src="app.js"></script>
+<script src="map.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>
