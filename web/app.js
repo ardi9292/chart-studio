@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.33.0';
+  const VERSION = '0.34.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -536,6 +536,7 @@
     if (drag && drag.type === 'draw') { drawShape(drag.d, true); ctx.globalAlpha = 1; }
     if (pending) { drawShape(pending, true); ctx.globalAlpha = 1; }
     ctx.restore();
+    if (window.__pat) window.__pat.panel(sel && sel.type === 'pat' && S.drawings.includes(sel) ? sel : null, patEnv());
 
     // letzter Preis
     const last = candles[n - 1], ly = Y(last.c), lc = colOf(last);
@@ -715,9 +716,11 @@
     ctx.fillStyle = bg; ctx.fillRect(x - w / 2, y - 10, w, 20);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 0.5);
   }
+  const patEnv = () => ({ candles, X, Y, px, tToI, iToT, fmt, cw, ch, barW: view.barW, range: view.pmax - view.pmin });
   function chanOff(P) { return P[2].y - (P[0].y + (P[1].y - P[0].y) * (P[2].x - P[0].x) / ((P[1].x - P[0].x) || 1)); }
   function drawShape(d, active) {
     const col = COLORS[d.color] || COLORS[0], P = d.pts.map(px);
+    if (d.type === 'pat') { if (window.__pat) { ctx.globalAlpha = S.st.drA; window.__pat.draw(ctx, d, patEnv(), active, col); } return; }
     const DA = S.st.drA, FA = Math.min(1 / 0.22, S.st.drF / 0.15), LW = S.st.drW + (active ? 0.5 : 0); ctx.globalAlpha = DA;
     ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = LW; ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -825,7 +828,8 @@
       if (d.type === 'pos') P[2].x = P[1].x;
       if (d.type !== 'brush') for (let h = 0; h < P.length; h++) if (Math.hypot(m.x - P[h].x, m.y - P[h].y) < 7) return { d, h };
       let ok = false;
-      if (d.type === 'line') ok = segDist(m, P[0], P[1]) < 6;
+      if (d.type === 'pat') ok = !!window.__pat && window.__pat.hit(d, P, m, segDist);
+      else if (d.type === 'line') ok = segDist(m, P[0], P[1]) < 6;
       else if (d.type === 'ray') ok = segDist(m, P[0], { x: P[0].x + (P[1].x - P[0].x) * 500, y: P[0].y + (P[1].y - P[0].y) * 500 }) < 6;
       else if (d.type === 'hline') ok = Math.abs(m.y - P[0].y) < 6;
       else if (d.type === 'vline') ok = Math.abs(m.x - P[0].x) < 6;
@@ -847,6 +851,7 @@
   function setTool(t) {
     tool = t; pending = null;
     document.querySelectorAll('#tools [data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
+    $('patBtn').classList.toggle('on', t.slice(0, 4) === 'pat:');
     cv.style.cursor = t === 'cursor' ? 'default' : 'crosshair'; dirty = true;
   }
   function advance() {
@@ -880,6 +885,7 @@
     if (m.y >= ch) { drag = { type: 'pan', m, r: view.right, lo: view.pmin, hi: view.pmax, flat: true }; return; }
     if (tool !== 'cursor') {
       const pt = toPt(m);
+      if (tool.slice(0, 4) === 'pat:') { const d = window.__pat.make(tool.slice(4), iAt(m.x), pt.p, patEnv()); d.color = S.color; commit(d); return; }
       if (pending) { pending.pts[pending.pts.length - 1] = pt; advance(); return; }
       const d = { type: tool, color: S.color, pts: [pt] };
       if (tool === 'hline' || tool === 'vline') { commit(d); return; }
@@ -1179,5 +1185,6 @@
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. in einer Vorschau nicht erlaubt */ });
-  window.__chart = { S, view, fmt, stateKey: KEY, keys: KEYS, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; } };
+  window.__chart = { S, view, fmt, stateKey: KEY, keys: KEYS, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; },
+    pat: { setTool, add: commit, remove: removeSel, undo: pushUndo, touch: () => { save(); dirty = true; }, select: (d) => { sel = d; dirty = true; }, color: () => S.color } };
 })();
