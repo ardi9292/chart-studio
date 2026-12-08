@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.15.0';
+  const VERSION = '0.16.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -49,13 +49,13 @@
   const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap');
   let W = 0, H = 0, cw = 0, ch = 0;
   let candles = [], gen = 0, ws = null, loadingOld = false, noMore = false, demo = false;
-  const S = { tabs: [{ name: '', sym: 'BTCUSDT', tf: '15m', drawings: [] }], active: 0, scheme: 'vektor', sv: 2, vp: true, emaOn: { d30: true, d50: true, d100: true, d200: true }, rsi: true, macd: false, rsiMin: false, macdMin: false, clean: false, ph: 0.2, lv: false, sr: true, ribbon: false, assist: false, risk: 100, color: 0 };
+  const S = { tabs: [{ name: '', sym: 'BTCUSDT', tf: '15m', drawings: [] }], active: 0, scheme: 'vektor', sv: 2, vp: true, emaOn: { d30: true, d50: true, d100: true, d200: true }, rsi: true, macd: false, fund: false, oi: false, rsiMin: false, macdMin: false, fundMin: false, oiMin: false, clean: false, ph: 0.2, lv: false, sr: true, ribbon: false, assist: false, risk: 100, color: 0 };
   const tab = () => S.tabs[S.active];
   Object.defineProperty(S, 'sym', { get: () => tab().sym, set: (v) => { tab().sym = v; } });
   Object.defineProperty(S, 'tf', { get: () => tab().tf, set: (v) => { tab().tf = v; } });
   Object.defineProperty(S, 'drawings', { get: () => tab().drawings, set: (v) => { tab().drawings = v; } });
   const colOf = (c) => SCH[S.scheme][c.k];
-  let weekly = [], daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, panes = [], ph = 0, macdL = [], macdS = [], rib = [], levels = [], zones = [];
+  let weekly = [], daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, panes = [], ph = 0, macdL = [], macdS = [], rib = [], levels = [], zones = [], fut = { key: '', fund: [], oi: [], err: '' }, fundA = [], oiA = [];
   // Darstellung: [Kennung, Bezeichnung, kleinster Wert, grösster Wert, Vorgabe, Art (a = Deckkraft in %, w = Stärke/Breite)]
   const ST = [
     ['h', 'Indikatoren'],
@@ -87,7 +87,7 @@
       if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
       else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
       if (SCH[o.scheme] && o.sv === 2) S.scheme = o.scheme; // älterer Stand: einmalig auf die Vektorfarben umstellen
-      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; if (typeof o.page === 'string') S.page = o.page; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
+      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.fund = !!o.fund; S.oi = !!o.oi; S.fundMin = !!o.fundMin; S.oiMin = !!o.oiMin; if (typeof o.page === 'string') S.page = o.page; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
       if (o.st && typeof o.st === 'object') ST.forEach((r) => { const v = +o.st[r[0]]; if (r[0] !== 'h' && v >= r[2] && v <= r[3]) S.st[r[0]] = v; });
       S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
@@ -223,6 +223,7 @@
     if (n > 34) { const sg = emaOf(Array.from(macdL.subarray(25)), 9); for (let i = 0; i < sg.length; i++) macdS[i + 25] = sg[i]; }
     rib = S.ribbon ? RIB.map((p) => emaOf(cl, p)) : [];
     zones = S.sr ? calcZones() : [];
+    mapFut();
     // Marken: Tageseröffnung, Hoch/Tief von Vortag und Vorwoche
     levels = [];
     if (S.lv && n) {
@@ -342,6 +343,7 @@
     if (demo) status('Demo-Daten – ' + why, true);
     else if (src === 'td') { status('Twelve Data · Aktualisierung alle 5 Min'); pollT = setInterval(() => refreshTd(g), 3e5); }
     else { status('Live · Binance'); connect(tf, g); }
+    fut.key = ''; loadFut();
     dirty = true;
   }
   function applyCandle(c) {
@@ -446,7 +448,7 @@
   function draw() {
     dirty = false;
     // Indikatorfelder: eingeklappt 20 px, offene teilen sich die gezogene Höhe
-    panes = S.clean ? [] : ['rsi', 'macd'].filter((id) => S[id]).map((id) => ({ id, min: S[id + 'Min'] }));
+    panes = S.clean ? [] : ['rsi', 'macd', 'fund', 'oi'].filter((id) => S[id]).map((id) => ({ id, min: S[id + 'Min'] }));
     const nOpen = panes.filter((p) => !p.min).length;
     ph = nOpen ? Math.max(40, Math.round((H - TA) * Math.min(S.ph, 0.7 / nOpen))) : 0;
     rh = 0; for (const p of panes) { p.h = p.min ? 20 : ph; rh += p.h; }
@@ -525,8 +527,8 @@
     ctx.strokeStyle = '#3a4248'; ctx.beginPath(); ctx.moveTo(cw + 0.5, 0); ctx.lineTo(cw + 0.5, H); ctx.moveTo(0, ch + 0.5); ctx.lineTo(W, ch + 0.5); ctx.moveTo(0, ty + 0.5); ctx.lineTo(W, ty + 0.5); ctx.stroke();
     for (const p of panes) {
       ctx.strokeStyle = '#3a4248'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, p.top + 0.5); ctx.lineTo(W, p.top + 0.5); ctx.stroke();
-      if (p.min) { ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#aab2b8'; ctx.fillText('▸ ' + (p.id === 'rsi' ? 'RSI ' + RSI_N : 'MACD 12 26 9') + '  (eingeklappt)', 8, p.top + 10); }
-      else if (p.id === 'rsi') drawRsi(a, b, p.top, p.h); else drawMacd(a, b, p.top, p.h);
+      if (p.min) { ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#aab2b8'; ctx.fillText('▸ ' + ({ rsi: 'RSI ' + RSI_N, macd: 'MACD 12 26 9', fund: 'Funding Rate', oi: 'Open Interest' })[p.id] + '  (eingeklappt)', 8, p.top + 10); }
+      else if (p.id === 'rsi') drawRsi(a, b, p.top, p.h); else if (p.id === 'macd') drawMacd(a, b, p.top, p.h); else drawFut(p.id, a, b, p.top, p.h);
     }
     if (panes.some((p) => !p.min)) { ctx.fillStyle = '#6f777d'; ctx.fillRect(cw / 2 - 16, ch - 1, 32, 3); } // Griff zum Verschieben
 
@@ -585,6 +587,53 @@
     const last = rsi[candles.length - 1];
     if (!isNaN(last)) label(cw, RY(last), last.toFixed(1), '#b388ff', '#000');
     ctx.fillStyle = '#aab2b8'; ctx.fillText('▾ RSI ' + RSI_N, 8, top + 12);
+  }
+  // Funding Rate und Open Interest der Dauerkontrakte (Binance Futures, nur Krypto)
+  const FUT = 'https://fapi.binance.com', OIP = { '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '1d': '1d', '1w': '1d' };
+  async function loadFut() {
+    const sym = S.sym, key = sym + '|' + S.tf + '|' + (S.fund ? 'f' : '') + (S.oi ? 'o' : '');
+    if ((!S.fund && !S.oi) || fut.key === key) return;
+    fut = { key, fund: [], oi: [], err: '' };
+    if (DEMO || demo) fut.err = 'im Demo-Betrieb nicht abgefragt';
+    else if (symOf(sym).src !== 'binance') fut.err = 'nur für Krypto (Binance Futures)';
+    else {
+      const get = async (path) => { const r = await fetch(FUT + path); if (!r.ok) throw new Error(r.status === 451 ? 'an diesem Standort von Binance gesperrt' : 'HTTP ' + r.status); return r.json(); };
+      try {
+        const [f, o] = await Promise.all([
+          S.fund ? get('/fapi/v1/fundingRate?symbol=' + sym + '&limit=1000') : [],
+          S.oi ? get('/futures/data/openInterestHist?symbol=' + sym + '&period=' + OIP[S.tf] + '&limit=500') : []]);
+        if (fut.key !== key) return;
+        fut.fund = f.map((x) => ({ t: +x.fundingTime, v: +x.fundingRate * 100 })); fut.oi = o.map((x) => ({ t: +x.timestamp, v: +x.sumOpenInterest }));
+      } catch (e) { if (fut.key === key) fut.err = e.message === 'Failed to fetch' ? 'Binance Futures nicht erreichbar' : e.message; }
+    }
+    mapFut(); dirty = true;
+  }
+  // je Kerze den zuletzt gültigen Wert zuordnen
+  function mapFut() {
+    const n = candles.length, step = iv(), put = (src) => { const out = new Float64Array(n).fill(NaN); let q = 0; if (!src.length) return out; for (let i = 0; i < n; i++) { const end = candles[i].t + step; while (q + 1 < src.length && src[q + 1].t <= end) q++; if (src[q].t <= end && end - src[q].t < Math.max(step, 864e5) * 2) out[i] = src[q].v; } return out; };
+    fundA = put(fut.fund); oiA = put(fut.oi);
+  }
+  function drawFut(id, a, b, top, h) {
+    const A = id === 'fund' ? fundA : oiA, name = id === 'fund' ? 'Funding Rate (je 8 Std)' : 'Open Interest';
+    let lo = Infinity, hi = -Infinity, last = NaN;
+    for (let i = Math.max(0, a); i <= b; i++) { const v = A[i]; if (isNaN(v)) continue; lo = Math.min(lo, v); hi = Math.max(hi, v); last = v; }
+    ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#aab2b8';
+    if (!isFinite(lo)) { ctx.fillText('▾ ' + name + ' – ' + (fut.err || (fut.key ? 'keine Daten für diesen Zeitraum' + (id === 'oi' ? ' (Binance liefert nur die letzten 30 Tage)' : '') : 'lädt …')), 8, top + 12); return; }
+    const fv = (v) => id === 'fund' ? v.toFixed(4) + ' %' : v >= 1e6 ? (v / 1e6).toFixed(2) + ' Mio.' : v >= 1e3 ? (v / 1e3).toFixed(1) + ' Tsd.' : v.toFixed(0);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top + 1, cw, h - 1); ctx.clip();
+    if (id === 'fund') {
+      const mx = Math.max(Math.abs(lo), Math.abs(hi), 0.005), mid = top + h / 2, FY = (v) => mid - v / mx * (h / 2 - 8), bw = Math.max(1, Math.floor(view.barW * 0.72));
+      ctx.strokeStyle = '#3a4248'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Math.round(mid) + 0.5); ctx.lineTo(cw, Math.round(mid) + 0.5); ctx.stroke();
+      for (let i = Math.max(0, a); i <= b; i++) { const v = A[i]; if (isNaN(v)) continue; ctx.fillStyle = v >= 0 ? '#26a69a' : '#ef5350'; const y = FY(v); ctx.fillRect(Math.round(X(i)) - bw / 2, Math.min(y, mid), bw, Math.max(1, Math.abs(y - mid))); }
+      ctx.restore(); label(cw, FY(last), fv(last), last >= 0 ? '#26a69a' : '#ef5350', '#000');
+    } else {
+      const pad = (hi - lo || hi * 0.01 || 1) * 0.12, OY = (v) => top + 6 + (hi + pad - v) / (hi - lo + 2 * pad) * (h - 12);
+      ctx.strokeStyle = '#ffb74d'; ctx.lineWidth = S.st.oscW; ctx.beginPath(); let on = false;
+      for (let i = Math.max(0, a); i <= b; i++) { if (isNaN(A[i])) continue; if (on) ctx.lineTo(X(i), OY(A[i])); else { ctx.moveTo(X(i), OY(A[i])); on = true; } }
+      ctx.stroke(); ctx.restore(); label(cw, OY(last), fv(last), '#ffb74d', '#000');
+    }
+    ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#aab2b8';
+    ctx.fillText('▾ ' + name + (id === 'oi' ? ' in ' + symOf(S.sym).n.replace(/ \(.*/, '') : '') + '  ' + fv(last), 8, top + 12);
   }
   function drawMacd(a, b, top, h) {
     let mx = 0;
@@ -933,7 +982,7 @@
   $('assistBtn').addEventListener('click', () => { S.assist = !S.assist; save(); showAssist(); });
   $('risk').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (v > 0) { S.risk = v; save(); dirty = true; } });
   document.addEventListener('click', (e) => { document.querySelectorAll('.menu').forEach((m) => { if (m.open && !m.contains(e.target)) m.open = false; }); });
-  ['rsi', 'macd', 'lv', 'sr', 'ribbon'].forEach((id) => $(id).addEventListener('change', (e) => { S[id] = e.target.checked; save(); calcInd(); dirty = true; }));
+  ['rsi', 'macd', 'lv', 'sr', 'ribbon', 'fund', 'oi'].forEach((id) => $(id).addEventListener('change', (e) => { S[id] = e.target.checked; save(); calcInd(); loadFut(); dirty = true; }));
   // Rechner: Menge und Kaufpreis je Markt, Entwicklung zum aktuellen Kurs oder zu einem eigenen Zielpreis
   function calcUpd() {
     const c = (S.calc = S.calc || {})[S.sym] || {}, qty = parseFloat($('cq').value), buy = parseFloat($('cb').value), tgt = parseFloat($('ct').value);
@@ -1142,7 +1191,7 @@
   load();
   $('ver').textContent = 'v' + VERSION; document.title = 'Chart Studio v' + VERSION;
   symMenu(); emaMenu(); $('risk').value = S.risk; showAssist(); loadFng(); setInterval(loadFng, 36e5);
-  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('cleanBtn').classList.toggle('on', S.clean); $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('sr').checked = S.sr; $('ribbon').checked = S.ribbon; swatches(); legend(); styleMenu(); setTool('cursor');
+  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('cleanBtn').classList.toggle('on', S.clean); $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('fund').checked = S.fund; $('oi').checked = S.oi; $('sr').checked = S.sr; $('ribbon').checked = S.ribbon; swatches(); legend(); styleMenu(); setTool('cursor');
   new ResizeObserver(resize).observe(wrap); resize();
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);

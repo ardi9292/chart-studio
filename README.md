@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.15.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.16.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -50,6 +50,7 @@ gespeichert. Der Bitcoin-Kurs in der Grafik kommt von Binance.
 - Mit Demo-Daten im Browser-Test (Playwright): Zeichnen, Tabs, Indikatoren, Speichern, Menü «Darstellung», Seitenleiste, Rechner. ETF-Seite mit einer synthetischen Tabelle im Farside-Format (nicht mit einer echten Kopie von Farside).
 - Mit echten Daten (08.12.2026): Binance-Kurse inkl. Nachladen älterer Kerzen und Abfrage alle 10 s, Tages-EMA, Fear & Greed,
   Twelve Data (Apple mit dem öffentlichen Probe-Schlüssel).
+- Funding Rate und Open Interest: nur mit nachgestellten Antworten geprüft – Binance Futures sperrt den Standort der Entwicklungsumgebung (451).
 - **Nicht geprüft:** Binance-Live-Strom (WebSocket; in der Entwicklungsumgebung gesperrt), Twelve Data mit eigenem Schlüssel
   für die anderen Titel, KI-Anfrage (kein Schlüssel), Installation als App und Bedienung auf einem echten Mac, Windows-PC und Handy
   (nur im nachgestellten Handy-Browser geprüft: App-Dateien laden, Zoom mit zwei Fingern), Start ohne Netz.
@@ -59,6 +60,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.16.0 | Funding Rate und Open Interest als Felder unter dem Chart (Binance Futures, nur Krypto) |
 | 0.15.0 | Seitenleiste mit eigenen Seiten: Chart, Fear & Greed (Verlauf 90 Tage), Bitcoin-ETF-Flows (Farside-Tabelle einfügen), Rechner |
 | 0.14.0 | Rechner: Menge und Kaufpreis eingeben, Gewinn/Verlust in Betrag und Prozent zum aktuellen Kurs oder Zielpreis |
 | 0.13.1 | Fehler in 0.13.0 behoben: Zonen wurden nicht angezeigt |

@@ -1,6 +1,6 @@
 'use strict';
 // Hält die App-Dateien bereit, damit sie auch ohne Netz startet. Kurse kommen immer frisch aus dem Netz.
-const CACHE = 'chart-studio-v9';
+const CACHE = 'chart-studio-v10';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'pages.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
