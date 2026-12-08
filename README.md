@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.18.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.19.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -28,7 +28,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 - Zeichnen: Trendlinie, Strahl, Parallelkanal, Pfad mit Pfeil, waagrechte/senkrechte Linie, Rechteck, Fibonacci,
   Long-/Short-Position, Fixed-Range-Volumenprofil mit POC, Preisspanne, Freihand, Text.
 - Liquidations-Heatmap als eigener Tab (Schätzung aus Kurs und Volumen, keine Börsendaten).
-- Assistent: regelbasierte Bewertung eingezeichneter Trades; zusätzlich Fragen an eine KI (Claude).
+- Assistent: regelbasierte Bewertung eingezeichneter Trades (keine KI, keine Kosten).
 
 ## Datenquellen und Schlüssel
 | Zweck | Quelle | Schlüssel |
@@ -37,7 +37,6 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 | Aktien, Indizes (über die ETFs QQQ und SPY) | Twelve Data | kostenloses Konto, in der App unter ⚙ eintragen |
 | Fear & Greed (Krypto) | alternative.me | keiner |
 | Bitcoin-ETF-Flows, Tagessummen | SoSoValue (`/analyses/total_crypto_spot_etf_fund_flow`) | kostenloser Schlüssel, in der App unter ⚙ eintragen |
-| KI-Assistent | Anthropic API | eigener Schlüssel, in der App unter ⚙ eintragen |
 
 Schlüssel werden **nur im Browser** gespeichert (`localStorage`), nie in diesem Repository. `.gitignore` sperrt
 übliche Dateien mit Zugangsdaten zusätzlich aus.
@@ -60,7 +59,7 @@ So wird sie geschützt und speichert im eigenen Cloudflare-Konto:
 
 Technik: `worker.js` prüft bei jedem Zugriff auf `/api/…` die von Cloudflare signierte Anmeldung (Unterschrift, Aussteller, Ablauf).
 Der Stand liegt als Text in Cloudflare KV (`STATE`, Schlüssel je E-Mail) – es gibt keine SQL-Datenbank, also auch keine SQL-Injection.
-Die API-Schlüssel (Twelve Data, Anthropic, SoSoValue) werden **nicht** hochgeladen; sie bleiben im Browser des Geräts.
+Die API-Schlüssel (Twelve Data, SoSoValue) werden **nicht** hochgeladen; sie bleiben im Browser des Geräts.
 
 ## Stand der Prüfung
 - Mit Demo-Daten im Browser-Test (Playwright): Zeichnen, Tabs, Indikatoren, Speichern, Menü «Darstellung», Seitenleiste, Rechner. ETF-Seite mit einer synthetischen Tabelle im Farside-Format (nicht mit einer echten Kopie von Farside).
@@ -71,7 +70,7 @@ Die API-Schlüssel (Twelve Data, Anthropic, SoSoValue) werden **nicht** hochgela
   Speicher-Zugriffe ohne Anmeldung abgelehnt), Abgleich im Browser mit nachgestellten Antworten, `wrangler deploy --dry-run`.
   **Nicht geprüft:** echter Cloudflare-Login und das automatische Anlegen des KV-Speichers beim Veröffentlichen.
 - **Nicht geprüft:** Binance-Live-Strom (WebSocket; in der Entwicklungsumgebung gesperrt), Twelve Data mit eigenem Schlüssel
-  für die anderen Titel, KI-Anfrage (kein Schlüssel), Installation als App und Bedienung auf einem echten Mac, Windows-PC und Handy
+  für die anderen Titel, Installation als App und Bedienung auf einem echten Mac, Windows-PC und Handy
   (nur im nachgestellten Handy-Browser geprüft: App-Dateien laden, Zoom mit zwei Fingern), Start ohne Netz.
 
 Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.md) · Hinweise für Agenten: [AGENTS.md](AGENTS.md)
@@ -79,6 +78,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.19.0 | KI-Assistent (Anthropic-API) entfernt, damit keine Kosten nach Verbrauch entstehen; ein allenfalls gespeicherter Schlüssel wird gelöscht |
 | 0.18.0 | 6-Stunden- und 12-Stunden-Chart, Seitenleiste ein- und ausklappbar, Login-Prüfung und Speichern im eigenen Cloudflare-Konto (nach Einrichtung von Access) |
 | 0.17.0 | Bitcoin-ETF-Flows automatisch von SoSoValue (eigener Schlüssel unter ⚙), Durchleitung über Cloudflare (`worker.js`) |
 | 0.16.0 | Funding Rate und Open Interest als Felder unter dem Chart (Binance Futures, nur Krypto) |

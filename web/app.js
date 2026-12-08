@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.18.0';
+  const VERSION = '0.19.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -35,8 +35,9 @@
     { id: 'AMZN', src: 'td', td: 'AMZN', n: 'Amazon', g: 'Aktien', base: 210 }, { id: 'META', src: 'td', td: 'META', n: 'Meta', g: 'Aktien', base: 600 }, { id: 'TSLA', src: 'td', td: 'TSLA', n: 'Tesla', g: 'Aktien', base: 350 }
   ];
   const TDI = { '15m': '15min', '30m': '30min', '1h': '1h', '2h': '2h', '4h': '4h', '6h': '2h', '12h': '4h', '1d': '1day', '1w': '1week' }; // 6 h und 12 h gibt es bei Twelve Data nicht: aus 2 h bzw. 4 h zusammengefasst
-  const KEYS = { td: '', ai: '', soso: '' };
+  const KEYS = { td: '', soso: '' };
   try { Object.assign(KEYS, JSON.parse(localStorage.getItem('chartstudio.keys') || '{}')); } catch (e) { /* ohne Speicher */ }
+  if ('ai' in KEYS) { delete KEYS.ai; try { localStorage.setItem('chartstudio.keys', JSON.stringify(KEYS)); } catch (e) { /* ohne Speicher */ } } // alter KI-Schlüssel: entfernt seit 0.19.0
   const symOf = (id) => SYMS.find((x) => x.id === id) || SYMS[0];
   const LEV = [[10, 1], [25, 1], [50, 0.7], [100, 0.5]];
   const RSI_N = 14;
@@ -1143,53 +1144,15 @@
     if (h !== assistHtml) { assistHtml = h; $('assistBody').innerHTML = h; }
   }
 
-  // ---------- Einstellungen und KI-Assistent ----------
-  $('setBtn').addEventListener('click', () => { $('ktd').value = KEYS.td; $('kai').value = KEYS.ai; $('kso').value = KEYS.soso; $('settings').showModal(); });
+  // ---------- Einstellungen ----------
+  $('setBtn').addEventListener('click', () => { $('ktd').value = KEYS.td; $('kso').value = KEYS.soso; $('settings').showModal(); });
   $('setCancel').addEventListener('click', () => $('settings').close());
   $('setForm').addEventListener('submit', (e) => {
-    e.preventDefault(); KEYS.td = $('ktd').value.trim(); KEYS.ai = $('kai').value.trim(); KEYS.soso = $('kso').value.trim(); window.dispatchEvent(new Event('chartstudio-keys'));
+    e.preventDefault(); KEYS.td = $('ktd').value.trim(); KEYS.soso = $('kso').value.trim(); window.dispatchEvent(new Event('chartstudio-keys'));
     let ok = true; try { localStorage.setItem('chartstudio.keys', JSON.stringify(KEYS)); } catch (er) { ok = false; }
     $('settings').close(); if (!ok) status('Schlüssel konnten nicht gespeichert werden (gelten bis zum Schliessen)', true);
     loadTf(S.tf);
   });
-  function aiContext() {
-    const n = candles.length, c = candles[n - 1], f = (v) => (v == null || isNaN(v) ? 'n/a' : (+v).toFixed(2));
-    const L = ['Markt: ' + symOf(S.sym).n + ' (' + S.sym + '), Zeiteinheit ' + TFL[S.tf] + (demo ? ' – ACHTUNG: Demo-Daten, keine echten Kurse' : ''),
-      'Letzter Kurs ' + f(c.c) + ', RSI14 ' + f(rsi[n - 1]) + ', ATR14 ' + f(atr) + ', MACD ' + f(macdL[n - 1]) + ' / Signal ' + f(macdS[n - 1]) + ', POC sichtbarer Bereich ' + f(poc),
-      EMAS.map((e, q) => e.n + ' ' + f(ema[q] && ema[q][n - 1])).join(', ')];
-    if (levels.length) L.push(levels.map((l) => l.n + ' ' + f(l.p)).join(', '));
-    L.push('Letzte 60 Kerzen (Zeit UTC; O; H; L; C; Volumen; Vektorklasse 0/1 normal, 2/3 Volumen>=150%, 4/5 Klimax):');
-    for (const k of candles.slice(-60)) L.push([new Date(k.t).toISOString().slice(0, 16), f(k.o), f(k.h), f(k.l), f(k.c), Math.round(k.v), k.k].join(';'));
-    const dr = S.drawings.map((d) => d.type === 'pos' ? 'Position: Einstieg ' + f(d.pts[0].p) + ', Ziel ' + f(d.pts[1].p) + ', Stop ' + f(d.pts[2].p) + (d === sel ? ' (ausgewählt)' : '')
-      : d.type === 'hline' ? 'Waagrechte Linie ' + f(d.pts[0].p) : d.type === 'frvp' && d.poc ? 'Fixed-Range-Volumenprofil, POC ' + f(d.poc) : d.type === 'rect' ? 'Zone ' + f(d.pts[0].p) + ' bis ' + f(d.pts[1].p) : '').filter(Boolean);
-    if (dr.length) L.push('Eingezeichnet: ' + dr.join(' | '));
-    L.push('Risiko je Trade: ' + S.risk);
-    return L.join('\n');
-  }
-  const AI_SYSTEM = 'Du bist ein Trading-Assistent in einer Chart-App und unterstützt einen privaten Trader bei der technischen Analyse. ' +
-    'Du bekommst Kursdaten, Indikatoren und die eingezeichneten Trades aus der App. Stütze dich auf diese Daten und erfinde keine Kurse oder Nachrichten; was du nicht weisst, sagst du. ' +
-    'Bewerte Trades konkret: was dafür spricht, was dagegen, wo der Trade ungültig wird, und ob Chance und Risiko zueinander passen. Nenne Unsicherheit offen. ' +
-    'Der Trader entscheidet selbst; du gibst eine Einschätzung, keine Anlageberatung und keine Gewinnversprechen. ' +
-    'Antworte auf Deutsch in Schweizer Schreibweise (ss statt ß), knapp und in ganzen Sätzen, ohne Markdown-Tabellen.';
-  async function askAi() {
-    const out = $('aiOut'), q = $('aiQ').value.trim() || 'Wie schätzt du die aktuelle Lage und meinen eingezeichneten Trade ein?';
-    if (!KEYS.ai) { out.textContent = 'Für den KI-Assistenten fehlt der Anthropic-API-Schlüssel. Tragen Sie ihn unter Einstellungen ⚙ ein.'; return; }
-    if (!candles.length) return;
-    $('aiBtn').disabled = true; out.textContent = 'Die KI denkt nach …';
-    try {
-      const r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': KEYS.ai, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({ model: 'claude-opus-5-5', max_tokens: 16000, fallbacks: 'default', system: AI_SYSTEM, messages: [{ role: 'user', content: aiContext() + '\n\nFrage: ' + q }] })
-      });
-      const j = await r.json();
-      if (!r.ok) out.textContent = r.status === 401 ? 'Der Anthropic-Schlüssel wurde abgelehnt. Bitte in den Einstellungen prüfen.' : r.status === 429 ? 'Zu viele Anfragen oder Guthaben aufgebraucht. Bitte später erneut versuchen.' : 'Fehler der KI-Schnittstelle (' + r.status + '): ' + ((j.error && j.error.message) || 'unbekannt');
-      else if (j.stop_reason === 'refusal') out.textContent = 'Die KI hat diese Anfrage abgelehnt.';
-      else out.textContent = j.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n') + (j.stop_reason === 'max_tokens' ? '\n(Antwort abgeschnitten)' : '');
-    } catch (e) { out.textContent = 'Keine Verbindung zur KI-Schnittstelle.'; }
-    $('aiBtn').disabled = false;
-  }
-  $('aiBtn').addEventListener('click', askAi);
 
   // ---------- Start ----------
   load();
