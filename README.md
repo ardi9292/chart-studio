@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.16.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.17.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -36,15 +36,19 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 | Krypto-Kurse, live | Binance (öffentlich) | keiner |
 | Aktien, Indizes (über die ETFs QQQ und SPY) | Twelve Data | kostenloses Konto, in der App unter ⚙ eintragen |
 | Fear & Greed (Krypto) | alternative.me | keiner |
+| Bitcoin-ETF-Flows, Tagessummen | SoSoValue (`/analyses/total_crypto_spot_etf_fund_flow`) | kostenloser Schlüssel, in der App unter ⚙ eintragen |
 | KI-Assistent | Anthropic API | eigener Schlüssel, in der App unter ⚙ eintragen |
 
 Schlüssel werden **nur im Browser** gespeichert (`localStorage`), nie in diesem Repository. `.gitignore` sperrt
 übliche Dateien mit Zugangsdaten zusätzlich aus.
 
 ## Bitcoin-ETF-Flows
-Farside Investors schützt seine Seite gegen automatisches Abholen (geprüft am 08.12.2026: Antwort 403 mit Bot-Schutz). Die App holt die
-Zahlen deshalb nicht selbst: Auf der Seite «Bitcoin-ETF-Flows» fügt man die bei Farside kopierte Tabelle ein. Die Tage bleiben im Browser
-gespeichert. Der Bitcoin-Kurs in der Grafik kommt von Binance.
+- **Automatisch:** mit einem SoSoValue-Schlüssel lädt die Seite die Tagessummen (bis 500 Handelstage). Die Abfrage geht zuerst direkt an
+  SoSoValue; erlaubt der Browser das nicht, über `/api/soso/…` der eigenen Cloudflare-Adresse (`worker.js`). Der Schlüssel wird dort nur
+  weitergereicht, nicht gespeichert. Doku gelesen am 08.12.2026: Kopfzeile `x-soso-api-key`, 20 Abfragen je Minute, 100 000 je Monat.
+- **Von Hand:** die bei Farside kopierte Tabelle einfügen (mit Aufteilung nach Fonds). Farside schützt seine Seite gegen automatisches
+  Abholen (08.12.2026: Antwort 403 mit Bot-Schutz).
+- Geprüft nur mit nachgestellten Antworten; ein echter Abruf mit Schlüssel steht aus.
 
 ## Stand der Prüfung
 - Mit Demo-Daten im Browser-Test (Playwright): Zeichnen, Tabs, Indikatoren, Speichern, Menü «Darstellung», Seitenleiste, Rechner. ETF-Seite mit einer synthetischen Tabelle im Farside-Format (nicht mit einer echten Kopie von Farside).
@@ -60,6 +64,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.17.0 | Bitcoin-ETF-Flows automatisch von SoSoValue (eigener Schlüssel unter ⚙), Durchleitung über Cloudflare (`worker.js`) |
 | 0.16.0 | Funding Rate und Open Interest als Felder unter dem Chart (Binance Futures, nur Krypto) |
 | 0.15.0 | Seitenleiste mit eigenen Seiten: Chart, Fear & Greed (Verlauf 90 Tage), Bitcoin-ETF-Flows (Farside-Tabelle einfügen), Rechner |
 | 0.14.0 | Rechner: Menge und Kaufpreis eingeben, Gewinn/Verlust in Betrag und Prozent zum aktuellen Kurs oder Zielpreis |

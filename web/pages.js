@@ -11,7 +11,7 @@
     for (const k in PG) $(PG[k]).hidden = k !== pg;
     document.querySelectorAll('#side [data-pg]').forEach((b) => b.classList.toggle('on', b.dataset.pg === pg));
     C.S.page = pg; C.save();
-    if (pg === 'fng') loadFng(); else if (pg === 'etf') drawEtf(); else if (pg === 'calc') C.calcLoad();
+    if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') C.calcLoad();
   }
   document.querySelectorAll('#side [data-pg]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pg)));
   $('sideSet').addEventListener('click', () => $('setBtn').click());
@@ -125,6 +125,34 @@
     if (last.f && etf.funds.length === last.f.length) table($('etfFunds'), ['Fonds', 'Netto-Flow'], etf.funds.map((n, i) => [n, [money(last.f[i]), cls(last.f[i])]]).filter((r, i) => last.f[i] !== 0).concat([['Total', [money(last.t), cls(last.t)]]]));
     else table($('etfFunds'), ['Fonds', 'Netto-Flow'], [['Total', [money(last.t), cls(last.t)]]]);
   }
+  // Automatisch von SoSoValue: Datenreihe «Total Bitcoin Spot ETF Net Inflow». Zuerst direkt, sonst über die eigene Cloudflare-Adresse (/api/soso).
+  const SOSO = 'https://openapi.sosovalue.com/openapi/v1', SPATH = '/analyses/total_crypto_spot_etf_fund_flow?limit=500';
+  let sosoBusy = false;
+  async function loadSoso(manual) {
+    const msg = $('etfAutoMsg'), key = C.keys.soso;
+    if (C.demo) { msg.textContent = 'Im Demo-Betrieb nicht abgefragt.'; return; }
+    if (!key) { msg.textContent = 'Kein Schlüssel eingetragen (Einstellungen ⚙).'; return; }
+    if (sosoBusy || (!manual && etf.at && Date.now() - etf.at < 6 * 36e5)) return;
+    sosoBusy = true; msg.textContent = 'Lade …';
+    try {
+      let r;
+      try { r = await fetch(SOSO + SPATH, { headers: { 'x-soso-api-key': key } }); }
+      catch (e) { r = await fetch('api/soso' + SPATH, { headers: { 'x-soso-api-key': key } }); } // Browser darf nicht direkt: über die eigene Adresse
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || j.code !== 0) throw new Error(r.status === 401 ? 'Schlüssel ungültig oder abgelaufen' : r.status === 403 ? 'Schlüssel hat keinen Zugriff auf diese Datenreihe' : r.status === 429 ? 'zu viele Abfragen, später nochmals' : (j && j.message) || 'HTTP ' + r.status);
+      const src = (j.data || []).filter((x) => typeof x.bitcoin_etf === 'number').map((x) => ({ d: new Date(Number(x.timestamp)).toISOString().slice(0, 10), v: x.bitcoin_etf }));
+      if (!src.length) throw new Error('keine Daten in der Antwort');
+      const abs = src.map((x) => Math.abs(x.v)).sort((a, b) => a - b), unit = abs[abs.length >> 1] > 1e5 ? 1e6 : 1; // US-Dollar in Mio. umrechnen
+      const by = {}; etf.rows.forEach((x) => { by[x.d] = x; }); let neu = 0;
+      src.forEach((x) => { if (!by[x.d]) { by[x.d] = { d: x.d, t: Math.round(x.v / unit * 10) / 10 }; neu++; } }); // von Hand eingelesene Tage (mit Fonds) bleiben
+      etf.rows = Object.keys(by).sort().map((d) => by[d]); etf.at = Date.now();
+      try { localStorage.setItem(EKEY, JSON.stringify(etf)); } catch (e) { /* voll oder gesperrt */ }
+      msg.textContent = src.length + ' Tage geladen, ' + neu + ' neu.'; drawEtf();
+    } catch (e) { msg.textContent = 'Nicht geladen: ' + (e.message === 'Failed to fetch' || e.name === 'TypeError' ? 'SoSoValue nicht erreichbar' : e.message) + '.'; }
+    sosoBusy = false;
+  }
+  $('etfAuto').addEventListener('click', () => loadSoso(true));
+  window.addEventListener('chartstudio-keys', () => { if (!$('pgEtf').hidden) loadSoso(true); });
   $('etfRange').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { etfN = +b.dataset.n; drawEtf(); } });
   $('etfRead').addEventListener('click', () => {
     const p = parseEtf($('etfIn').value);

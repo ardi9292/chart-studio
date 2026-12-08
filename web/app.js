@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.16.0';
+  const VERSION = '0.17.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -35,7 +35,7 @@
     { id: 'AMZN', src: 'td', td: 'AMZN', n: 'Amazon', g: 'Aktien', base: 210 }, { id: 'META', src: 'td', td: 'META', n: 'Meta', g: 'Aktien', base: 600 }, { id: 'TSLA', src: 'td', td: 'TSLA', n: 'Tesla', g: 'Aktien', base: 350 }
   ];
   const TDI = { '15m': '15min', '30m': '30min', '1h': '1h', '2h': '2h', '4h': '4h', '1d': '1day', '1w': '1week' };
-  const KEYS = { td: '', ai: '' };
+  const KEYS = { td: '', ai: '', soso: '' };
   try { Object.assign(KEYS, JSON.parse(localStorage.getItem('chartstudio.keys') || '{}')); } catch (e) { /* ohne Speicher */ }
   const symOf = (id) => SYMS.find((x) => x.id === id) || SYMS[0];
   const LEV = [[10, 1], [25, 1], [50, 0.7], [100, 0.5]];
@@ -1140,10 +1140,10 @@
   }
 
   // ---------- Einstellungen und KI-Assistent ----------
-  $('setBtn').addEventListener('click', () => { $('ktd').value = KEYS.td; $('kai').value = KEYS.ai; $('settings').showModal(); });
+  $('setBtn').addEventListener('click', () => { $('ktd').value = KEYS.td; $('kai').value = KEYS.ai; $('kso').value = KEYS.soso; $('settings').showModal(); });
   $('setCancel').addEventListener('click', () => $('settings').close());
   $('setForm').addEventListener('submit', (e) => {
-    e.preventDefault(); KEYS.td = $('ktd').value.trim(); KEYS.ai = $('kai').value.trim();
+    e.preventDefault(); KEYS.td = $('ktd').value.trim(); KEYS.ai = $('kai').value.trim(); KEYS.soso = $('kso').value.trim(); window.dispatchEvent(new Event('chartstudio-keys'));
     let ok = true; try { localStorage.setItem('chartstudio.keys', JSON.stringify(KEYS)); } catch (er) { ok = false; }
     $('settings').close(); if (!ok) status('Schlüssel konnten nicht gespeichert werden (gelten bis zum Schliessen)', true);
     loadTf(S.tf);
@@ -1196,5 +1196,5 @@
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. in einer Vorschau nicht erlaubt */ });
-  window.__chart = { S, view, fmt, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; } };
+  window.__chart = { S, view, fmt, keys: KEYS, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; } };
 })();

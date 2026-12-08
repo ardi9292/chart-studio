@@ -115,14 +115,17 @@
 </section>
 <section id="pgEtf" class="pg" hidden>
   <h1>Bitcoin-ETF-Flows</h1>
-  <p class="sub">Tägliche Netto-Zu- und Abflüsse der US-Spot-Bitcoin-ETFs in US-Dollar. Quelle: Farside Investors, von Hand eingelesen. <span id="etfAt"></span></p>
+  <p class="sub">Tägliche Netto-Zu- und Abflüsse der US-Spot-Bitcoin-ETFs in US-Dollar. Quelle: SoSoValue (automatisch) oder Farside Investors (von Hand). <span id="etfAt"></span></p>
   <div id="etfRange" class="seg"><button data-n="1">Letzter Tag</button><button data-n="7">7 Tage</button><button data-n="30">30 Tage</button><button data-n="90">90 Tage</button><button data-n="0">Alles</button></div>
   <div class="card"><div id="etfLbl" class="k">Netto-Flow</div><div id="etfSum" class="big">–</div></div>
   <div class="card"><div class="k">Netto-Flow je Tag (Balken, links) und Bitcoin-Kurs (Linie, rechts)</div><canvas id="etfCv" class="pc"></canvas></div>
   <div class="card"><div class="k">Jahre im Überblick</div><table id="etfYears" class="tbl"></table></div>
   <div class="card"><div id="etfDayLbl" class="k">Letzter Tag nach Fonds</div><table id="etfFunds" class="tbl"></table></div>
   <div class="card">
-    <div class="k">Daten einlesen</div>
+    <div class="k">Automatisch laden (SoSoValue)</div>
+    <div class="row"><button id="etfAuto" class="tb on">Jetzt aktualisieren</button><span id="etfAutoMsg" class="k" aria-live="polite"></span></div>
+    <p class="k">Braucht einen kostenlosen API-Schlüssel von SoSoValue (Einstellungen ⚙). Geladen werden die Tagessummen aller US-Spot-Bitcoin-ETFs, bis zu 500 Handelstage, ohne Aufteilung nach Fonds.</p>
+    <div class="k" style="margin-top:14px">Oder von Hand einlesen (Farside, mit Aufteilung nach Fonds)</div>
     <ol class="steps"><li><a href="https://farside.co.uk/btc/" target="_blank" rel="noopener">Farside-Tabelle öffnen</a> (neues Fenster).</li>
       <li>Dort alles markieren und kopieren (Mac: Cmd + A, dann Cmd + C).</li>
       <li>Hier ins Feld einfügen (Cmd + V) und «Einlesen» drücken.</li></ol>
@@ -149,6 +152,7 @@
     <h2>Einstellungen</h2>
     <label>Twelve-Data-Schlüssel (Kurse für Aktien und Indizes)<input id="ktd" type="password" autocomplete="off"></label>
     <label>Anthropic-API-Schlüssel (KI-Assistent)<input id="kai" type="password" autocomplete="off"></label>
+    <label>SoSoValue-API-Schlüssel (Bitcoin-ETF-Flows, automatisch)<input id="kso" type="password" autocomplete="off"></label>
     <p class="note">Die Schlüssel werden nur in diesem Browser gespeichert und nur an den jeweiligen Anbieter gesendet. Auf einem fremden Gerät nicht eintragen.</p>
     <div class="row"><button type="button" id="setCancel" class="tb">Abbrechen</button><button type="submit" class="tb on">Speichern</button></div>
   </form>
