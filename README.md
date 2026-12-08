@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.36.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.37.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -31,6 +31,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 - Chartmuster als Vorlage (Werkzeug «W» in der Zeichenleiste): Doppelboden, Dreifachboden, inverse Schulter-Kopf-Schulter, Doppeltop, Dreifachtop, Schulter-Kopf-Schulter, auf- und absteigendes sowie symmetrisches Dreieck, steigender und fallender Keil, Bullen- und Bären-Flagge. Muster wählen, in den Chart klicken, Punkte auf die Kerzen ziehen (oder «An Kerzen ausrichten»). Ein Fenster prüft die Form nach Faustregeln (Vortrend, gleiche Höhe, Dauer, Berührungen, Punkte auf den Kerzen, Volumen) und zeigt Einstieg, Bestätigung (Schlusskurs jenseits der Nackenlinie bzw. Linie), Stop, Ziel und Chance/Risiko; «Als Position eintragen» legt die Long-/Short-Position an. Keine Anlageberatung.
 - Muster-Lexikon (eigener Reiter): Nachschlagewerk mit animierten Schaubildern zu allen Chartmustern und Kerzenmustern, Begriffen und Beispielen aus dem geladenen Chart
 - Trade-Checkliste: Trend, Chance/Risiko, Indikatoren, Lage an Unterstützung/Widerstand, Abprall, Weg zum Ziel, Stop, Bestätigung – erscheint mit Ampel und Gesamturteil, sobald eine Long-/Short-Position eingezeichnet oder angeklickt ist
+- Trade-Journal mit Papier-Trading (eigener Reiter): Positionen ohne echtes Geld mitlaufen lassen, automatische Abrechnung bei Stop/Ziel, Statistik in R, Risiko-Limits, CSV-Export
 - Heatmap (Seitenleiste): Kacheln für Krypto (Grösse = Marktkapitalisierung; 24 Std, 7 Tage, 30 Tage, 1 Jahr) und 50 grosse US-Aktien nach Branche (Grösse = Handelsumsatz je Tag); Klick auf eine Kachel öffnet den Chart, wenn der Titel in der App ist.
 - Spot-Trading (Seitenleiste): Kauf- und Verkaufszonen für Bitcoin, Ethereum und Solana aus drei Merkmalen (Kurs unter bzw. weit über der EMA 200, Fear & Greed extrem, RSI überverkauft bzw. überkauft; Zone ab zwei von drei), auf Wochen- oder Tagesbasis; Verlauf seit 2017, Rückblick-Tabelle und Fächer, wie es nach früheren Tagen in derselben Zone weiterging.
 - Rainbow-Chart (Seitenleiste): Bitcoin-Wochenkurse auf logarithmischer Skala mit neun Farbbändern um eine Trendlinie; eigene Berechnung aus Binance-Kursen seit 2017.
@@ -96,6 +97,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.37.0 | Trade-Journal mit Papier-Trading: eingezeichnete Position als Papier-Trade starten, läuft mit dem Kurs mit, Abschluss bei Stop oder Ziel; Auswertung nach Checklisten-Urteil, Muster, Richtung, Markt; Risiko-Limits (Tagesverlust, offene Trades); CSV-Export |
 | 0.36.0 | Reiter «Muster-Lexikon»: alle 13 Chartmuster animiert mit Regeln, Bestätigung, Einstieg, Stop, Ziel und Beispielen aus dem Chart, 13 Kerzenmuster, Begriffe, Suche; Trade-Checkliste (8 Fragen) im Lexikon und automatisch an jeder eingezeichneten Long-/Short-Position; automatisch erkannte Muster je in eigener Farbe mit Namensschild |
 | 0.35.0 | Chartmuster werden automatisch erkannt: Suche in den letzten 600 Kerzen, offene Funde blass im Chart, Liste mit Status im Muster-Menü, Klick öffnet die Prüfung; abschaltbar |
 | 0.34.0 | Chartmuster als Vorlage (Werkzeug «W»): 13 Muster einzeichnen, an Kerzen ausrichten, nach Regeln prüfen; zeigt Einstieg, Bestätigung, Stop, Ziel und trägt sie auf Wunsch als Position ein |

@@ -24,6 +24,7 @@
   <button data-pg="fng"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.2"/></svg><span>Fear &amp; Greed</span></button>
   <button id="sideMore" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h0M12 12h0M19 12h0" stroke-width="3"/></svg><span>Mehr</span></button>
   <div id="sideBox" class="morebox">
+  <button data-pg="journal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16l2 2 4-4"/></svg><span>Trade-Journal</span></button>
   <button data-pg="lex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4M9 8h6M9 12h4"/></svg><span>Muster-Lexikon</span></button>
   <button data-pg="rainbow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0"/></svg><span>Rainbow-Chart</span></button>
   <button data-pg="alt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="5.5"/><circle cx="16" cy="15" r="4.5"/></svg><span>Altcoin-Season</span></button>
@@ -212,6 +213,11 @@
   <div class="row"><input id="lexSearch" class="lexsearch" type="search" placeholder="Suchen, z. B. Keil, Hammer, Retest" aria-label="Im Lexikon suchen"><div id="lexFilter" class="seg lexseg"></div></div>
   <div id="lexBody"></div>
 </section>
+<section id="pgJournal" class="pg wide" hidden>
+  <h1>Trade-Journal</h1>
+  <p class="sub">Papier-Trading ohne echtes Geld: Eingezeichnete Positionen laufen mit dem Kurs mit und werden bei Stop oder Ziel abgeschlossen. Die Auswertung zeigt, welche Muster und welche Checklisten-Urteile bei dir wirklich funktionieren.</p>
+  <div id="jrBody"></div>
+</section>
 <section id="pgCalc" class="pg" hidden>
   <h1>Rechner</h1>
   <p class="sub">Was ist aus einem Kauf geworden? Menge und Kaufpreis eingeben. Gerechnet wird mit dem Markt, der im Chart gewählt ist.</p>
@@ -277,6 +283,7 @@
 <script src="dca.js"></script>
 <script src="halving.js"></script>
 <script src="lexicon.js"></script>
+<script src="journal.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>
