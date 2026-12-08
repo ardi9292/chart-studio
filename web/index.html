@@ -24,6 +24,7 @@
   <button data-pg="fng"><i>◐</i><span>Fear &amp; Greed</span></button>
   <button data-pg="rainbow"><i>◠</i><span>Rainbow-Chart</span></button>
   <button data-pg="alt"><i>◔</i><span>Altcoin-Season</span></button>
+  <button data-pg="halv"><i>◷</i><span>Halving-Countdown</span></button>
   <button data-pg="etf"><i>▮</i><span>Bitcoin-ETF-Flows</span></button>
   <button data-pg="calc"><i>∑</i><span>Rechner</span></button>
   <div class="grow"></div>
@@ -159,6 +160,20 @@
   <div class="card"><div class="k">Kursveränderung je Coin im Vergleich zu Bitcoin (gestrichelte Linie)</div><canvas id="altCv" class="pc"></canvas></div>
   <p class="k">Coins, die Binance nicht führt oder die noch keine 90 Tage gehandelt werden, sind nicht dabei; dafür rücken die nächstgrösseren nach. Der Wert kann deshalb leicht vom Index anderer Seiten abweichen.</p>
 </section>
+<section id="pgHalv" class="pg" hidden>
+  <h1>Bitcoin-Halving</h1>
+  <p class="sub">Alle 210'000 Blöcke halbiert sich die Belohnung für neue Blöcke – rund alle vier Jahre. Das nächste Halving senkt sie von 3,125 auf 1,5625 BTC. <span id="hvMsg"></span></p>
+  <div class="card"><div class="k">Countdown bis zum nächsten Halving · <span id="hvDate"></span></div>
+    <div class="count" role="timer" aria-live="off"><div><b id="hvD">–</b><span>Tage</span></div><div><b id="hvH">–</b><span>Stunden</span></div><div><b id="hvM">–</b><span>Minuten</span></div><div><b id="hvS">–</b><span>Sekunden</span></div></div>
+    <div class="bar"><div id="hvBar"></div></div><div id="hvPct" class="k"></div></div>
+  <div class="cards"><div class="card"><div class="k">Aktueller Block</div><div id="hvBlock" class="mid">–</div></div>
+    <div class="card"><div class="k">Blöcke bis zum Halving</div><div id="hvLeft" class="mid">–</div></div>
+    <div class="card"><div class="k">Mittlere Blockzeit seit 2024</div><div id="hvAvg" class="mid">–</div></div>
+    <div class="card"><div class="k">Bitcoin seit dem Halving 2024</div><div id="hvSince" class="mid">–</div><div id="hvSinceK" class="k"></div></div></div>
+  <div class="card"><div class="k">Bitcoin-Kurs und Halvings</div><canvas id="hvCv" class="pc"></canvas></div>
+  <div class="card"><div class="k">Bisherige Halvings</div><div class="scroll"><table id="hvTbl" class="tbl"></table></div></div>
+  <p class="k">Das Datum ist eine Schätzung: verbleibende Blöcke mal mittlere Blockzeit seit dem letzten Halving. Es verschiebt sich, wenn Blöcke schneller oder langsamer gefunden werden. Kurse von 2012 und 2016 sind gerundete Angaben, weil Binance erst seit 2017 Kurse führt.</p>
+</section>
 <section id="pgEtf" class="pg" hidden>
   <h1>Bitcoin-ETF-Flows</h1>
   <p class="sub">Tägliche Netto-Zu- und Abflüsse der US-Spot-Bitcoin-ETFs in US-Dollar. Quelle: SoSoValue (automatisch) oder Farside Investors (von Hand). <span id="etfAt"></span></p>
@@ -240,6 +255,7 @@
 <script src="extra.js"></script>
 <script src="spot.js"></script>
 <script src="dca.js"></script>
+<script src="halving.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>

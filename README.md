@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.29.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.30.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -33,6 +33,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 - Rainbow-Chart (Seitenleiste): Bitcoin-Wochenkurse auf logarithmischer Skala mit neun Farbbändern um eine Trendlinie; eigene Berechnung aus Binance-Kursen seit 2017.
 - Altcoin-Season-Index (Seitenleiste): Anteil der 50 grössten Coins, die in 90 oder 30 Tagen besser liefen als Bitcoin, als Tacho und Balkenliste; eigene Berechnung (Coin-Liste von CoinGecko, Kurse von Binance, eine Stunde zwischengespeichert).
 - Rechner mit Sparplan (DCA): Rückrechnung regelmässiger Käufe (Betrag, täglich bis monatlich, Start/Ende, Gebühr) für Bitcoin, Ethereum, Solana; Strategien «in Kaufzonen doppelt/dreifach», «nur in Kaufzonen», «in Verkaufszonen aussetzen»; Vergleich mit Einmalkauf und gleichmässigem Plan, Chart, Wert bei einem Zielkurs.
+- Halving-Countdown (Seitenleiste): Tage, Stunden, Minuten, Sekunden bis zum nächsten Bitcoin-Halving (Block 1'050'000), Fortschritt, Kurs-Chart mit Halvings und Tabelle der bisherigen.
 - Assistent: regelbasierte Bewertung eingezeichneter Trades (keine KI, keine Kosten).
 
 ## Datenquellen und Schlüssel
@@ -42,6 +43,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 | Aktien, Indizes (über die ETFs QQQ und SPY) | Twelve Data | kostenloses Konto, in der App unter ⚙ eintragen |
 | Fear & Greed (Krypto) | alternative.me | keiner |
 | Wechselkurs USD/CHF je Tag (Rechner) | Frankfurter (`api.frankfurter.dev`, Kurse der Europäischen Zentralbank) | keiner |
+| Bitcoin-Blockhöhe (Halving-Countdown) | mempool.space (`/api/blocks/tip/height`) | keiner |
 | Heatmap Krypto (Marktkapitalisierung, Veränderung) | CoinGecko (öffentlich) | keiner |
 | Heatmap Aktien (Tageskurs, Volumen) | Twelve Data (`/quote`, 8 Abfragen je Minute, 15 Minuten zwischengespeichert) | wie oben |
 | Bitcoin-ETF-Flows, Tagessummen | SoSoValue (`/analyses/total_crypto_spot_etf_fund_flow`) | kostenloser Schlüssel, in der App unter ⚙ eintragen |
@@ -91,6 +93,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.30.0 | Neue Seite Halving-Countdown |
 | 0.29.0 | Rechner: eigene Käufe per Klick in den Chart eintragen, Käufe als Punkte im Chart |
 | 0.28.0 | Rechner: Beträge in Franken oder US-Dollar, eigene Käufe erfassen, Blick in die Zukunft mit drei Annahmen |
 | 0.27.0 | Rechner: Sparplan (DCA) mit Strategien, Vergleichen, Chart und Zielkurs |
