@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.23.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.24.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -87,6 +87,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.24.0 | Spot-Trading: Kauf- und Verkaufszonen als Rechtecke (Zeitraum × Tief bis Hoch) mit Preisangabe |
 | 0.23.0 | Neue Seite Spot-Trading mit Kauf- und Verkaufszonen, Rückblick und Fächer möglicher Verläufe |
 | 0.22.0 | Neue Seiten Rainbow-Chart und Altcoin-Season-Index |
 | 0.21.0 | Fear & Greed als Tacho; Unterstützungs- und Widerstandszonen auch weiter weg vom Kurs: zu den fünf nächsten je Seite kommen die sechs stärksten entfernten |
