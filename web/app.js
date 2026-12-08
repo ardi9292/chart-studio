@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.7.0';
+  const VERSION = '0.9.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -55,6 +55,23 @@
   Object.defineProperty(S, 'drawings', { get: () => tab().drawings, set: (v) => { tab().drawings = v; } });
   const colOf = (c) => SCH[S.scheme][c.k];
   let daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, panes = [], ph = 0, macdL = [], macdS = [], rib = [], levels = [];
+  // Darstellung: [Kennung, Bezeichnung, kleinster Wert, grösster Wert, Vorgabe, Art (a = Deckkraft in %, w = Stärke/Breite)]
+  const ST = [
+    ['h', 'Indikatoren'],
+    ['emaW', 'EMA-Linien: Stärke', 0.3, 4, 1, 'x'], ['emaA', 'EMA-Linien: Deckkraft', 0.05, 1, 1, 'a'],
+    ['ribA', 'EMA-Ribbon: Deckkraft', 0.05, 1, 1, 'a'],
+    ['vpA', 'Volumenprofil: Deckkraft', 0.05, 1, 0.8, 'a'], ['vpW', 'Volumenprofil: Breite', 0.05, 0.6, 0.3, 'a'],
+    ['lvA', 'Marken (Tag/Woche): Deckkraft', 0.05, 1, 1, 'a'],
+    ['oscW', 'RSI und MACD: Linienstärke', 0.5, 4, 1.4, 'p'],
+    ['heatA', 'Liquidations-Heatmap: Deckkraft', 0.05, 1, 1, 'a'],
+    ['h', 'Zeichnungen'],
+    ['drW', 'Linienstärke', 0.5, 6, 1.5, 'p'], ['drA', 'Deckkraft der Linien', 0.1, 1, 1, 'a'], ['drF', 'Deckkraft der Flächen', 0, 0.6, 0.15, 'a'],
+    ['frA', 'Volumenprofil im Bereich: Deckkraft', 0.05, 1, 0.45, 'a'],
+    ['h', 'Chart'],
+    ['volA', 'Volumenbalken: Deckkraft', 0, 1, 0.45, 'a'], ['gridA', 'Raster: Deckkraft', 0, 1, 1, 'a'],
+  ];
+  const stDef = () => { const o = {}; ST.forEach((r) => { if (r[0] !== 'h') o[r[0]] = r[4]; }); return o; };
+  S.st = stDef();
   const RIB = [20, 25, 30, 35, 40, 45, 50, 55];
   const view = { right: 0, barW: 8, auto: true, pmin: 0, pmax: 1 };
   let tool = 'cursor', sel = null, drag = null, pending = null, mouse = null, undo = [], dirty = true;
@@ -70,6 +87,7 @@
       if (SCH[o.scheme]) S.scheme = o.scheme;
       S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
+      if (o.st && typeof o.st === 'object') ST.forEach((r) => { const v = +o.st[r[0]]; if (r[0] !== 'h' && v >= r[2] && v <= r[3]) S.st[r[0]] = v; });
       S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
     } catch (e) { /* ohne Speicher weiter */ }
   }
@@ -206,14 +224,17 @@
       return { t: Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)), o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: +v.volume || 0, k: 0 };
     });
   }
-  async function fetchKlines(tf, endTime) {
-    if (symOf(S.sym).src === 'td') return fetchTd(tf, endTime);
+  let restIdx = 0, lastWs = 0;
+  async function fetchKlines(tf, endTime, limit) {
+    const sym = S.sym;
+    if (symOf(sym).src === 'td') return fetchTd(tf, endTime);
     let err;
-    for (const base of REST) {
-      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000);
+    for (let k = 0; k < REST.length; k++) { // zuletzt erreichbare Adresse zuerst
+      const bi = (restIdx + k) % REST.length, ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000);
       try {
-        const r = await fetch(base + '/api/v3/klines?symbol=' + S.sym + '&interval=' + tf + '&limit=1000' + (endTime ? '&endTime=' + endTime : ''), { signal: ac.signal });
+        const r = await fetch(REST[bi] + '/api/v3/klines?symbol=' + sym + '&interval=' + tf + '&limit=' + (limit || 1000) + (endTime ? '&endTime=' + endTime : ''), { signal: ac.signal });
         if (!r.ok) throw new Error('HTTP ' + r.status);
+        restIdx = bi;
         return (await r.json()).map(row);
       } catch (e) { err = e; } finally { clearTimeout(to); }
     }
@@ -256,17 +277,32 @@
     else { status('Live · Binance'); connect(tf, g); }
     dirty = true;
   }
+  function applyCandle(c) {
+    const last = candles[candles.length - 1];
+    if (last && last.t === c.t) candles[candles.length - 1] = c;
+    else if (!last || c.t > last.t) { candles.push(c); if (view.right >= candles.length - 2) view.right += 1; }
+    else return;
+    classify(candles.length - 1); dirty = true;
+  }
   function connect(tf, g) {
-    try { ws = new WebSocket(WS + S.sym.toLowerCase() + '@kline_' + tf); } catch (e) { return; }
-    ws.onmessage = (m) => {
+    lastWs = 0;
+    const open = () => {
       if (g !== gen) return;
-      const k = JSON.parse(m.data).k; if (!k) return;
-      const c = { t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v, k: 0 }, last = candles[candles.length - 1];
-      if (last && last.t === c.t) candles[candles.length - 1] = c;
-      else if (!last || c.t > last.t) { candles.push(c); if (view.right >= candles.length - 2) view.right += 1; }
-      classify(candles.length - 1); status('Live · Binance'); dirty = true;
+      try { ws = new WebSocket(WS + S.sym.toLowerCase() + '@kline_' + tf); } catch (e) { return; }
+      ws.onmessage = (m) => {
+        if (g !== gen) return;
+        const k = JSON.parse(m.data).k; if (!k) return;
+        lastWs = Date.now(); applyCandle({ t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v, k: 0 }); status('Live · Binance');
+      };
+      ws.onclose = () => { if (g === gen) setTimeout(open, 30000); };
     };
-    ws.onclose = () => { if (g !== gen) return; status('Verbindung unterbrochen – neuer Versuch …', true); setTimeout(() => { if (g === gen) connect(tf, g); }, 3000); };
+    open();
+    // Kommt über den Live-Strom nichts an (gesperrter Port, Firmennetz), alle 10 s die letzten Kerzen abfragen
+    pollT = setInterval(async () => {
+      if (g !== gen || document.hidden || Date.now() - lastWs < 15000) return;
+      try { const nw = await fetchKlines(tf, 0, 2); if (g !== gen) return; nw.forEach(applyCandle); status('Live · Binance (Abfrage alle 10 s)'); }
+      catch (e) { status('Verbindung unterbrochen – neuer Versuch …', true); }
+    }, 10000);
   }
   async function refreshTd(g) {
     if (g !== gen || document.hidden) return;
@@ -360,14 +396,14 @@
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     for (let p = Math.ceil(view.pmin / step) * step; p < view.pmax; p += step) {
       const y = Math.round(Y(p)) + 0.5;
-      ctx.strokeStyle = '#1d2124'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+      ctx.strokeStyle = '#1d2124'; ctx.globalAlpha = S.st.gridA; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); ctx.globalAlpha = 1;
       ctx.fillStyle = '#aab2b8'; ctx.fillText(fmt(p, step < 1 ? 2 : 0), cw + 6, y);
     }
     // Zeitachse
     const k = Math.max(1, Math.ceil(90 / view.barW)); ctx.textAlign = 'center';
     for (let i = Math.ceil(a / k) * k; i <= b; i += k) {
       const x = Math.round(X(i)) + 0.5;
-      ctx.strokeStyle = '#1d2124'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ty); ctx.stroke();
+      ctx.strokeStyle = '#1d2124'; ctx.globalAlpha = S.st.gridA; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ty); ctx.stroke(); ctx.globalAlpha = 1;
       ctx.fillStyle = '#aab2b8'; ctx.fillText(fmtTime(candles[i].t, false, k * iv() >= 864e5), x, ty + TA / 2);
     }
 
@@ -380,7 +416,7 @@
     for (let i = a; i <= b; i++) {
       const c = candles[i], up = c.c >= c.o, x = Math.round(X(i));
       const col = colOf(c);
-      ctx.fillStyle = col; ctx.globalAlpha = 0.45;
+      ctx.fillStyle = col; ctx.globalAlpha = S.st.volA;
       const h = vmax ? c.v / vmax * vh : 0; ctx.fillRect(x - bw / 2, ch - h, bw, h);
       ctx.globalAlpha = 1;
       const yh = Y(c.h), yl = Y(c.l), yo = Y(c.o), yc = Y(c.c);
@@ -389,26 +425,26 @@
     }
     EMAS.forEach((e, q) => {
       const v = ema[q]; if (!v || !S.emaOn[e.id] || S.clean) return;
-      ctx.strokeStyle = e.c; ctx.lineWidth = e.d ? 2.5 : 1.3; ctx.beginPath();
+      ctx.strokeStyle = e.c; ctx.lineWidth = (e.d ? 2.5 : 1.3) * S.st.emaW; ctx.globalAlpha = S.st.emaA; ctx.beginPath();
       let on = false;
       for (let i = a; i <= b; i++) { if (isNaN(v[i])) continue; if (on) ctx.lineTo(X(i), Y(v[i])); else { ctx.moveTo(X(i), Y(v[i])); on = true; } }
-      ctx.stroke();
+      ctx.stroke(); ctx.globalAlpha = 1;
     });
     (S.clean ? [] : rib).forEach((v, q) => {
-      ctx.strokeStyle = 'hsl(' + (190 - q * 22) + ',85%,60%)'; ctx.lineWidth = 1; ctx.beginPath(); let on = false;
+      ctx.strokeStyle = 'hsl(' + (190 - q * 22) + ',85%,60%)'; ctx.lineWidth = 1; ctx.globalAlpha = S.st.ribA; ctx.beginPath(); let on = false;
       for (let i = a; i <= b; i++) { if (isNaN(v[i])) continue; if (on) ctx.lineTo(X(i), Y(v[i])); else { ctx.moveTo(X(i), Y(v[i])); on = true; } }
-      ctx.stroke();
+      ctx.stroke(); ctx.globalAlpha = 1;
     });
     ctx.font = '11px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     for (const lv of S.clean ? [] : levels) {
       const y = Math.round(Y(lv.p)) + 0.5;
-      ctx.strokeStyle = lv.c; ctx.fillStyle = lv.c; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillText(lv.n + ' ' + fmt(lv.p), 8, y - 2);
+      ctx.globalAlpha = S.st.lvA; ctx.strokeStyle = lv.c; ctx.fillStyle = lv.c; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillText(lv.n + ' ' + fmt(lv.p), 8, y - 2); ctx.globalAlpha = 1;
     }
     // Zeichnungen
-    for (const d of S.drawings) drawShape(d, d === sel);
-    if (drag && drag.type === 'draw') drawShape(drag.d, true);
-    if (pending) drawShape(pending, true);
+    for (const d of S.drawings) { drawShape(d, d === sel); ctx.globalAlpha = 1; }
+    if (drag && drag.type === 'draw') { drawShape(drag.d, true); ctx.globalAlpha = 1; }
+    if (pending) { drawShape(pending, true); ctx.globalAlpha = 1; }
     ctx.restore();
 
     // letzter Preis
@@ -455,8 +491,8 @@
     let max = 0, pr = 0; for (let r = 0; r < rows; r++) if (buy[r] + sell[r] > max) { max = buy[r] + sell[r]; pr = r; }
     poc = max ? view.pmax - (pr + 0.5) / rows * span : NaN;
     if (!max) return;
-    const rh = ch / rows, full = cw * 0.3;
-    ctx.globalAlpha = 0.8;
+    const rh = ch / rows, full = cw * S.st.vpW;
+    ctx.globalAlpha = S.st.vpA;
     for (let r = 0; r < rows; r++) {
       const wb = buy[r] / max * full, wsl = sell[r] / max * full, y = r * rh;
       ctx.fillStyle = '#26a69a'; ctx.fillRect(cw - wb, y, wb, Math.max(1, rh - 1));
@@ -471,7 +507,7 @@
     ctx.setLineDash([4, 4]); ctx.strokeStyle = '#6f777d'; ctx.lineWidth = 1;
     for (const v of [30, 50, 70]) { const y = Math.round(RY(v)) + 0.5; ctx.globalAlpha = v === 50 ? 0.4 : 1; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
     ctx.setLineDash([]); ctx.globalAlpha = 1;
-    ctx.strokeStyle = '#b388ff'; ctx.lineWidth = 1.4; ctx.beginPath();
+    ctx.strokeStyle = '#b388ff'; ctx.lineWidth = S.st.oscW; ctx.beginPath();
     let on = false;
     for (let i = Math.max(0, a); i <= b; i++) { if (isNaN(rsi[i])) continue; if (on) ctx.lineTo(X(i), RY(rsi[i])); else { ctx.moveTo(X(i), RY(rsi[i])); on = true; } }
     ctx.stroke(); ctx.restore();
@@ -495,7 +531,7 @@
       const y = MY(hv); ctx.fillRect(Math.round(X(i)) - bw / 2, Math.min(y, mid), bw, Math.max(1, Math.abs(y - mid)));
     }
     [[macdL, '#2962ff'], [macdS, '#ff9800']].forEach(([v, c]) => {
-      ctx.strokeStyle = c; ctx.lineWidth = 1.4; ctx.beginPath(); let on = false;
+      ctx.strokeStyle = c; ctx.lineWidth = S.st.oscW; ctx.beginPath(); let on = false;
       for (let i = Math.max(0, a); i <= b; i++) { if (isNaN(v[i])) continue; if (on) ctx.lineTo(X(i), MY(v[i])); else { ctx.moveTo(X(i), MY(v[i])); on = true; } }
       ctx.stroke();
     });
@@ -533,7 +569,7 @@
       const col = heatCol(t); dt[q * 4] = col[0]; dt[q * 4 + 1] = col[1]; dt[q * 4 + 2] = col[2]; dt[q * 4 + 3] = 70 + 170 * t;
     }
     hx.putImageData(img, 0, 0);
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(heatCv, X(i0) - view.barW / 2, 0, C * view.barW, ch); ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingEnabled = false; ctx.globalAlpha = S.st.heatA; ctx.drawImage(heatCv, X(i0) - view.barW / 2, 0, C * view.barW, ch); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
   }
   function tag(x, y, text, bg) {
     ctx.font = '12px Inter,"Segoe UI",sans-serif';
@@ -544,7 +580,8 @@
   function chanOff(P) { return P[2].y - (P[0].y + (P[1].y - P[0].y) * (P[2].x - P[0].x) / ((P[1].x - P[0].x) || 1)); }
   function drawShape(d, active) {
     const col = COLORS[d.color] || COLORS[0], P = d.pts.map(px);
-    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = active ? 2 : 1.5; ctx.lineJoin = 'round';
+    const DA = S.st.drA, FA = Math.min(1 / 0.22, S.st.drF / 0.15), LW = S.st.drW + (active ? 0.5 : 0); ctx.globalAlpha = DA;
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = LW; ctx.lineJoin = 'round';
     ctx.beginPath();
     if (d.type === 'line') { ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); }
     else if (d.type === 'ray') {
@@ -555,7 +592,7 @@
     else if (d.type === 'vline') { ctx.moveTo(P[0].x, 0); ctx.lineTo(P[0].x, ch); }
     else if (d.type === 'brush' || d.type === 'path') { P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); }
     else if (d.type === 'rect') {
-      ctx.globalAlpha = 0.14; ctx.fillRect(P[0].x, P[0].y, P[1].x - P[0].x, P[1].y - P[0].y); ctx.globalAlpha = 1;
+      ctx.globalAlpha = FA * 0.14; ctx.fillRect(P[0].x, P[0].y, P[1].x - P[0].x, P[1].y - P[0].y); ctx.globalAlpha = DA;
       ctx.rect(P[0].x, P[0].y, P[1].x - P[0].x, P[1].y - P[0].y);
     }
     else if (d.type === 'channel') {
@@ -563,8 +600,8 @@
       if (P[2]) {
         const o = chanOff(P);
         ctx.moveTo(P[0].x, P[0].y + o); ctx.lineTo(P[1].x, P[1].y + o); ctx.stroke();
-        ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.lineTo(P[1].x, P[1].y + o); ctx.lineTo(P[0].x, P[0].y + o); ctx.fill();
-        ctx.globalAlpha = 0.7; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y + o / 2); ctx.lineTo(P[1].x, P[1].y + o / 2);
+        ctx.globalAlpha = FA * 0.14; ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.lineTo(P[1].x, P[1].y + o); ctx.lineTo(P[0].x, P[0].y + o); ctx.fill();
+        ctx.globalAlpha = DA * 0.7; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y + o / 2); ctx.lineTo(P[1].x, P[1].y + o / 2);
       }
     }
     else if (d.type === 'frvp') {
@@ -580,28 +617,28 @@
         }
         let mx = 0, pr = 0; for (let r = 0; r < R; r++) if (buy[r] + sell[r] > mx) { mx = buy[r] + sell[r]; pr = r; }
         const yt = Y(hi), rhh = (Y(lo) - yt) / R, full = Math.max(40, (xb - xa) * 0.6);
-        ctx.globalAlpha = 0.07; ctx.fillRect(xa, yt, xb - xa, Y(lo) - yt); ctx.globalAlpha = 0.45;
+        ctx.globalAlpha = FA * 0.07; ctx.fillRect(xa, yt, xb - xa, Y(lo) - yt); ctx.globalAlpha = S.st.frA;
         for (let r = 0; mx && r < R; r++) {
           const wb = buy[r] / mx * full, wsl = sell[r] / mx * full, y = yt + r * rhh;
           ctx.fillStyle = '#26a69a'; ctx.fillRect(xa, y, wb, Math.max(1, rhh - 1)); ctx.fillStyle = '#c2185b'; ctx.fillRect(xa + wb, y, wsl, Math.max(1, rhh - 1));
         }
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = DA;
         if (mx) {
           const pp = hi - (pr + 0.5) / R * sp, yp = Math.round(Y(pp)) + 0.5;
           d.poc = pp;
           ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xa, yp); ctx.lineTo(xb, yp); ctx.stroke();
           ctx.fillStyle = '#ff1744'; ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('POC ' + fmt(pp), xa + 4, yp - 3);
-          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = active ? 2 : 1.5; ctx.beginPath();
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = LW; ctx.beginPath();
         }
       }
     }
     else if (d.type === 'measure') {
       const xm = (P[0].x + P[1].x) / 2, dir = P[1].y < P[0].y ? 1 : -1;
-      ctx.globalAlpha = 0.16; ctx.fillRect(P[0].x, P[0].y, P[1].x - P[0].x, P[1].y - P[0].y); ctx.globalAlpha = 1;
+      ctx.globalAlpha = FA * 0.16; ctx.fillRect(P[0].x, P[0].y, P[1].x - P[0].x, P[1].y - P[0].y); ctx.globalAlpha = DA;
       ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[0].y); ctx.moveTo(P[0].x, P[1].y); ctx.lineTo(P[1].x, P[1].y);
       ctx.moveTo(xm, P[0].y); ctx.lineTo(xm, P[1].y); ctx.moveTo(xm - 7, P[1].y + 9 * dir); ctx.lineTo(xm, P[1].y); ctx.lineTo(xm + 7, P[1].y + 9 * dir);
     }
-    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = DA;
     if (d.type === 'path' && P.length > 1) {
       const e = P[P.length - 1], q = P[P.length - 2], an = Math.atan2(e.y - q.y, e.x - q.x);
       ctx.beginPath(); ctx.moveTo(e.x - 12 * Math.cos(an - 0.45), e.y - 12 * Math.sin(an - 0.45)); ctx.lineTo(e.x, e.y); ctx.lineTo(e.x - 12 * Math.cos(an + 0.45), e.y - 12 * Math.sin(an + 0.45)); ctx.stroke();
@@ -612,8 +649,8 @@
     }
     if (d.type === 'pos') {
       const e = d.pts[0].p, tg = d.pts[1].p, st = d.pts[2].p, x0 = P[0].x, x1 = P[1].x, xm = (x0 + x1) / 2;
-      ctx.globalAlpha = 0.22; ctx.fillStyle = '#00a676'; ctx.fillRect(x0, P[0].y, x1 - x0, P[1].y - P[0].y);
-      ctx.fillStyle = '#d81b3f'; ctx.fillRect(x0, P[0].y, x1 - x0, Y(st) - P[0].y); ctx.globalAlpha = 1;
+      ctx.globalAlpha = FA * 0.22; ctx.fillStyle = '#00a676'; ctx.fillRect(x0, P[0].y, x1 - x0, P[1].y - P[0].y);
+      ctx.fillStyle = '#d81b3f'; ctx.fillRect(x0, P[0].y, x1 - x0, Y(st) - P[0].y); ctx.globalAlpha = DA;
       ctx.strokeStyle = '#aab2b8'; ctx.beginPath(); ctx.moveTo(x0, P[0].y); ctx.lineTo(x1, P[0].y); ctx.stroke();
       const pc = (v) => (Math.abs(v - e) / e * 100).toFixed(2) + ' %', up = tg >= e;
       tag(xm, P[1].y + (up ? -13 : 13), 'Ziel ' + fmt(tg) + ' · ' + fmt(Math.abs(tg - e)) + ' (' + pc(tg) + ')', '#00875f');
@@ -627,10 +664,10 @@
       const x0 = Math.min(P[0].x, P[1].x), x1 = Math.max(P[0].x, P[1].x, x0 + 40);
       for (const f of FIB) {
         const p = d.pts[1].p + (d.pts[0].p - d.pts[1].p) * f, y = Y(p);
-        ctx.globalAlpha = f === 0 || f === 1 ? 1 : 0.75; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+        ctx.globalAlpha = DA * (f === 0 || f === 1 ? 1 : 0.75); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
         ctx.fillText(f + ' · ' + fmt(p), x0 + 4, y - 2);
       }
-      ctx.globalAlpha = 0.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.globalAlpha = DA * 0.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = DA;
     }
     if (d.type === 'text') { ctx.font = '600 14px Inter,"Segoe UI",sans-serif'; ctx.fillText(d.text || '', P[0].x, P[0].y); }
     if (active && d.type !== 'brush') {
@@ -687,8 +724,14 @@
   function commit(d) { pushUndo(); S.drawings.push(d); sel = d; pending = null; save(); setTool('cursor'); }
   const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 
+  const touches = new Map(); let pinch = null;
+  const pdist = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2 }; };
   cv.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    if (e.pointerType === 'touch') {
+      touches.set(e.pointerId, pos(e));
+      if (touches.size === 2) { const q = pdist(); drag = null; pending = null; pinch = { d: q.d, w: view.barW, i: iAt(Math.min(q.x, cw)), x: Math.min(q.x, cw) }; cv.setPointerCapture(e.pointerId); return; }
+    }
     const m = pos(e); mouse = m; cv.setPointerCapture(e.pointerId); range();
     if (m.x >= cw) { drag = { type: 'pscale', y: m.y, lo: view.pmin, hi: view.pmax }; view.auto = false; return; }
     if (m.x < cw && panes.some((p) => !p.min) && Math.abs(m.y - ch) <= 5) { drag = { type: 'split' }; return; }
@@ -716,6 +759,11 @@
     dirty = true;
   });
   cv.addEventListener('pointermove', (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, pos(e));
+    if (pinch && touches.size === 2) { // Zoom mit zwei Fingern
+      view.barW = Math.max(1.5, Math.min(60, pinch.w * pdist().d / pinch.d)); view.right = pinch.i + (cw - pinch.x) / view.barW; clampView();
+      if (iAt(0) < 100) loadOlder(); mouse = null; dirty = true; return;
+    }
     const m = pos(e); mouse = m; dirty = true;
     if (!drag) {
       if (pending) { if (m.y < ch) pending.pts[pending.pts.length - 1] = toPt(m); }
@@ -760,8 +808,9 @@
     dirty = true;
   }
   cv.addEventListener('mousedown', (e) => e.preventDefault());
-  cv.addEventListener('pointerup', endDrag);
-  cv.addEventListener('pointercancel', endDrag);
+  const up = (e) => { touches.delete(e.pointerId); if (pinch) { if (!touches.size) pinch = null; drag = null; return; } endDrag(); if (e.pointerType === 'touch') { mouse = null; dirty = true; } };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
   cv.addEventListener('pointerleave', () => { mouse = null; dirty = true; });
   cv.addEventListener('dblclick', (e) => { const m = pos(e); if (m.x >= cw) { view.auto = true; dirty = true; } else finishPath(); });
   cv.addEventListener('wheel', (e) => {
@@ -809,6 +858,18 @@
   $('risk').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (v > 0) { S.risk = v; save(); dirty = true; } });
   document.addEventListener('click', (e) => { document.querySelectorAll('.menu').forEach((m) => { if (m.open && !m.contains(e.target)) m.open = false; }); });
   ['rsi', 'macd', 'lv', 'ribbon'].forEach((id) => $(id).addEventListener('change', (e) => { S[id] = e.target.checked; save(); calcInd(); dirty = true; }));
+  function styleMenu() {
+    const box = $('stlist'); box.textContent = '';
+    const show = (r, v) => r[5] === 'a' ? Math.round(v * 100) + ' %' : r[5] === 'x' ? '× ' + v.toFixed(1) : v.toFixed(1) + ' px';
+    for (const r of ST) {
+      if (r[0] === 'h') { const h = document.createElement('div'); h.className = 'mh'; h.textContent = r[1]; box.appendChild(h); continue; }
+      const l = document.createElement('label'), n = document.createElement('span'), inp = document.createElement('input'), o = document.createElement('output');
+      l.className = 'sl'; n.textContent = r[1]; inp.type = 'range'; inp.min = r[2]; inp.max = r[3]; inp.step = r[5] === 'a' ? 0.01 : 0.1; inp.value = S.st[r[0]]; o.textContent = show(r, S.st[r[0]]);
+      inp.addEventListener('input', () => { S.st[r[0]] = +inp.value; o.textContent = show(r, +inp.value); save(); dirty = true; });
+      l.append(n, inp, o); box.appendChild(l);
+    }
+  }
+  $('stReset').addEventListener('click', (e) => { e.preventDefault(); S.st = stDef(); save(); styleMenu(); dirty = true; });
   $('vp').addEventListener('change', (e) => { S.vp = e.target.checked; save(); dirty = true; });
   $('undo').addEventListener('click', doUndo);
   $('del').addEventListener('click', removeSel);
@@ -988,9 +1049,10 @@
   load();
   $('ver').textContent = 'v' + VERSION; document.title = 'Chart Studio v' + VERSION;
   symMenu(); emaMenu(); $('risk').value = S.risk; showAssist(); loadFng(); setInterval(loadFng, 36e5);
-  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('cleanBtn').classList.toggle('on', S.clean); $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('ribbon').checked = S.ribbon; swatches(); legend(); setTool('cursor');
+  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('cleanBtn').classList.toggle('on', S.clean); $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('ribbon').checked = S.ribbon; swatches(); legend(); styleMenu(); setTool('cursor');
   new ResizeObserver(resize).observe(wrap); resize();
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. in einer Vorschau nicht erlaubt */ });
   window.__chart = { S, view, get candles() { return candles; } };
 })();

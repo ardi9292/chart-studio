@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chart Studio</title>
 <meta name="claude:search" content="Chart Studio ist ein Kurs-Chart im Stil gängiger Trading-Plattformen für Bitcoin, Ethereum, Solana, Indizes und Tech-Aktien. Man wechselt Zeiteinheiten von 15 Minuten bis Woche, zeichnet Trendlinien, Kanäle, Zonen und Long-/Short-Positionen ein und schaltet EMA, RSI, Volumenprofil und eine geschätzte Liquidations-Heatmap zu. Dunkle Oberfläche mit Kerzen, deren Farbe die Stärke nach Volumen zeigt; ein Assistent bewertet eingezeichnete Trades nach festen Regeln.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chart Studio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -29,6 +36,10 @@
     <label><input type="checkbox" id="ribbon"> EMA-Ribbon (20 bis 55)</label>
     <label><input type="checkbox" id="lv"> Marken: Tageseröffnung, Hoch/Tief Vortag und Vorwoche</label>
     <div class="mh">Vektorkerzen (PVSRA) wählen Sie unter «Kerzen», Liquidationen als eigenen Tab. Funding Rate und Open Interest folgen mit der Live-Anbindung.</div>
+  </div></details>
+  <details id="stmenu" class="menu"><summary>Darstellung ▾</summary><div class="pop">
+    <div id="stlist"></div>
+    <button id="stReset" class="tb">Auf Vorgabe zurücksetzen</button>
   </div></details>
   <button id="cleanBtn" class="tb" title="Alle Indikatoren aus- und wieder einblenden">Nur Chart</button>
   <div class="grow"></div>

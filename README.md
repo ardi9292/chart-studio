@@ -3,11 +3,22 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.7.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.9.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
+- Im Netz (für Handy und Installation als App): den Ordner `web` unverändert auf einen Webspace mit `https` legen. Es gibt keinen Build-Schritt. Der Ort ist noch nicht festgelegt.
 - Mit `?demo` hinter der Adresse laufen synthetische Demo-Kurse (für Tests und Bildschirmfotos).
+
+## Als App installieren
+
+Die App ist eine installierbare Website. Dafür muss der Ordner `web` unter einer `https`-Adresse erreichbar sein (siehe «Starten»).
+
+- **Mac (Safari):** Adresse öffnen → Menü «Ablage» → «Zum Dock hinzufügen». In Chrome/Edge: Symbol «Installieren» in der Adresszeile.
+- **Windows (Edge oder Chrome):** Adresse öffnen → Symbol «App installieren» in der Adresszeile.
+- **iPhone/iPad (Safari):** Teilen → «Zum Home-Bildschirm». **Android (Chrome):** Menü → «App installieren».
+
+Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, Einstellungen und Schlüssel liegen je Gerät im Browser-Speicher und werden nicht zwischen Geräten abgeglichen.
 
 ## Funktionen
 - Zeiteinheiten 15 Min, 30 Min, 1 Std, 2 Std, 4 Std, Tag, Woche; mehrere Tabs, je mit eigenem Markt und eigenen Zeichnungen.
@@ -31,14 +42,21 @@ Schlüssel werden **nur im Browser** gespeichert (`localStorage`), nie in diesem
 übliche Dateien mit Zugangsdaten zusätzlich aus.
 
 ## Stand der Prüfung
-Geprüft mit Demo-Daten im Browser-Test (Playwright). **Noch nicht mit echten Daten geprüft:** Binance-Abruf und
-Live-Strom, Twelve Data, Fear & Greed, KI-Anfrage – die Entwicklungsumgebung erreicht diese Dienste nicht.
+- Mit Demo-Daten im Browser-Test (Playwright): Zeichnen, Tabs, Indikatoren, Speichern, Menü «Darstellung».
+- Mit echten Daten (08.12.2026): Binance-Kurse inkl. Nachladen älterer Kerzen und Abfrage alle 10 s, Tages-EMA, Fear & Greed,
+  Twelve Data (Apple mit dem öffentlichen Probe-Schlüssel).
+- **Nicht geprüft:** Binance-Live-Strom (WebSocket; in der Entwicklungsumgebung gesperrt), Twelve Data mit eigenem Schlüssel
+  für die anderen Titel, KI-Anfrage (kein Schlüssel), Installation als App und Bedienung auf einem echten Mac, Windows-PC und Handy
+  (nur im nachgestellten Handy-Browser geprüft: App-Dateien laden, Zoom mit zwei Fingern), Start ohne Netz.
 
 Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.md) · Hinweise für Agenten: [AGENTS.md](AGENTS.md)
 
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.9.0 | Menü «Darstellung»: Linienstärke und Deckkraft (Transparenz) für Indikatoren, Zeichnungen, Volumen und Raster; Einstellungen bleiben gespeichert |
+| 0.8.0 | Als App installierbar (Mac, Windows, Handy), Zoom mit zwei Fingern, Ansicht fürs Handy |
+| 0.7.1 | Live-Kurse auch ohne Live-Strom (Abfrage alle 10 s), schnellere Wahl der erreichbaren Binance-Adresse |
 | 0.7.0 | Indikatorfelder einklappen und in der Höhe ziehen, Knopf «Nur Chart» |
 | 0.6.0 | Fixed-Range-Volumenprofil mit POC, Twelve Data für Aktien/Indizes, KI-Assistent, Einstellungen für Schlüssel |
 | 0.5.0 | Indikatoren-Menü, MACD, EMA-Ribbon, Tages- und Wochenmarken |

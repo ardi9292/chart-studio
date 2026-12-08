@@ -84,3 +84,16 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .dlg input{display:block;width:100%;height:32px;margin-top:4px;background:var(--bg);color:var(--text);border:1px solid var(--line);font:inherit;padding:0 8px;border-radius:0}
 .dlg .row{display:flex;justify-content:flex-end;gap:8px}
 .dlg .note{color:var(--dim);font-size:12px}
+@media (max-width:700px){
+  .assist{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:60vh;z-index:6;border-left:0;border-top:1px solid var(--line)}
+  .legend{display:none}
+  .tools{width:40px}.tools button{width:34px}
+  .ohlc{font-size:11px;right:84px}
+  .pop{left:8px!important;right:8px;width:auto!important}
+}
+#stmenu .pop{width:460px;max-height:calc(100vh - 60px);overflow:auto}
+.pop label.sl{display:grid;grid-template-columns:minmax(0,1fr) 130px 52px;white-space:normal;align-items:center;gap:8px;cursor:default}
+.pop label.sl input{width:100%;accent-color:#f5c518}
+.pop label.sl output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+#stReset{margin-top:8px}
+#stmenu[open] .pop{right:8px}
