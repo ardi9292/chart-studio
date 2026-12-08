@@ -7,6 +7,32 @@ keys.json
 secrets.json
 secrets/
 config.local.*
+*.local
+.dev.vars
+.dev.vars.*
+credentials*
+*credentials*.json
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+.npmrc
+.netrc
+
+# Cloudflare: lokale Arbeitsdaten
+.wrangler/
+
+# Persönliche Daten: Exporte, Sicherungen, Bildschirmaufnahmen
+*.csv
+*.xlsx
+*.bak
+*.zip
+*.mov
+*.mp4
+export/
+backup/
 
 # Werkzeuge, Build- und Testausgaben
 node_modules/
