@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.39.0';
+  const VERSION = '0.40.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -29,7 +29,7 @@
   ];
   EMAS.forEach((e) => { e.id = (e.d ? 'd' : 'e') + e.p; e.n = (e.d ? 'Tages-EMA ' : 'EMA ') + e.p; });
   const SYMS = [
-    { id: 'BTCUSDT', n: 'Bitcoin', g: 'Krypto', src: 'binance', base: 96000 }, { id: 'ETHUSDT', n: 'Ethereum', g: 'Krypto', src: 'binance', base: 3600 }, { id: 'SOLUSDT', n: 'Solana', g: 'Krypto', src: 'binance', base: 180 },
+    { id: 'BTCUSDT', n: 'Bitcoin', g: 'Krypto', src: 'binance', base: 96000 }, { id: 'ETHUSDT', n: 'Ethereum', g: 'Krypto', src: 'binance', base: 3600 }, { id: 'SOLUSDT', n: 'Solana', g: 'Krypto', src: 'binance', base: 180 }, { id: 'BNBUSDT', n: 'BNB', g: 'Krypto', src: 'binance', base: 700 }, { id: 'XRPUSDT', n: 'XRP', g: 'Krypto', src: 'binance', base: 2.4 }, { id: 'DOGEUSDT', n: 'Dogecoin', g: 'Krypto', src: 'binance', base: 0.4 }, { id: 'ADAUSDT', n: 'Cardano', g: 'Krypto', src: 'binance', base: 1.0 }, { id: 'AVAXUSDT', n: 'Avalanche', g: 'Krypto', src: 'binance', base: 45 }, { id: 'LINKUSDT', n: 'Chainlink', g: 'Krypto', src: 'binance', base: 24 }, { id: 'DOTUSDT', n: 'Polkadot', g: 'Krypto', src: 'binance', base: 8 }, { id: 'LTCUSDT', n: 'Litecoin', g: 'Krypto', src: 'binance', base: 110 }, { id: 'BCHUSDT', n: 'Bitcoin Cash', g: 'Krypto', src: 'binance', base: 520 }, { id: 'TRXUSDT', n: 'Tron', g: 'Krypto', src: 'binance', base: 0.28 }, { id: 'NEARUSDT', n: 'Near', g: 'Krypto', src: 'binance', base: 6.5 }, { id: 'SUIUSDT', n: 'Sui', g: 'Krypto', src: 'binance', base: 4.2 }, { id: 'APTUSDT', n: 'Aptos', g: 'Krypto', src: 'binance', base: 12 }, { id: 'ATOMUSDT', n: 'Cosmos', g: 'Krypto', src: 'binance', base: 8 },
     { id: 'NDX', n: 'Nasdaq 100 (ETF QQQ)', g: 'Indizes', src: 'td', td: 'QQQ', base: 520 }, { id: 'SPX', n: 'S&P 500 (ETF SPY)', g: 'Indizes', src: 'td', td: 'SPY', base: 600 },
     { id: 'NVDA', src: 'td', td: 'NVDA', n: 'Nvidia', g: 'Aktien', base: 140 }, { id: 'MSFT', src: 'td', td: 'MSFT', n: 'Microsoft', g: 'Aktien', base: 430 }, { id: 'GOOGL', src: 'td', td: 'GOOGL', n: 'Alphabet', g: 'Aktien', base: 190 }, { id: 'AAPL', src: 'td', td: 'AAPL', n: 'Apple', g: 'Aktien', base: 230 },
     { id: 'AMZN', src: 'td', td: 'AMZN', n: 'Amazon', g: 'Aktien', base: 210 }, { id: 'META', src: 'td', td: 'META', n: 'Meta', g: 'Aktien', base: 600 }, { id: 'TSLA', src: 'td', td: 'TSLA', n: 'Tesla', g: 'Aktien', base: 350 }
@@ -56,7 +56,7 @@
   Object.defineProperty(S, 'tf', { get: () => tab().tf, set: (v) => { tab().tf = v; } });
   Object.defineProperty(S, 'drawings', { get: () => tab().drawings, set: (v) => { tab().drawings = v; } });
   const colOf = (c) => SCH[S.scheme][c.k];
-  let weekly = [], daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, panes = [], ph = 0, macdL = [], macdS = [], rib = [], levels = [], zones = [], fut = { key: '', fund: [], oi: [], err: '' }, fundA = [], oiA = [];
+  let div = null, weekly = [], daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, panes = [], ph = 0, macdL = [], macdS = [], rib = [], levels = [], zones = [], fut = { key: '', fund: [], oi: [], err: '' }, fundA = [], oiA = [];
   // Darstellung: [Kennung, Bezeichnung, kleinster Wert, grösster Wert, Vorgabe, Art (a = Deckkraft in %, w = Stärke/Breite)]
   const ST = [
     ['h', 'Indikatoren'],
@@ -216,6 +216,47 @@
       ctx.globalAlpha = Math.min(1, S.st.srA * 6); ctx.fillStyle = l.col; ctx.fillText(l.t, 8, l.y + 0.5); ctx.globalAlpha = 1;
     }
   }
+  // Wilder-RSI für beliebige Kerzen (für Zeiteinheiten-Übersicht und Scanner)
+  function rsiOf(cs) {
+    const n = cs.length, out = new Float64Array(n).fill(NaN); let g = 0, l = 0;
+    for (let i = 1; i < n; i++) {
+      const d = cs[i].c - cs[i - 1].c, u = Math.max(d, 0), dn = Math.max(-d, 0);
+      if (i <= RSI_N) { g += u; l += dn; if (i < RSI_N) continue; g /= RSI_N; l /= RSI_N; } else { g = (g * (RSI_N - 1) + u) / RSI_N; l = (l * (RSI_N - 1) + dn) / RSI_N; }
+      out[i] = l ? 100 - 100 / (1 + g / l) : 100;
+    }
+    return out;
+  }
+  // RSI-Divergenz: Kurs macht ein tieferes Tief, der RSI ein höheres (bullisch) – oder höheres Hoch bei tieferem RSI-Hoch (bärisch).
+  // Verglichen werden die zwei letzten Wendepunkte (je 3 Kerzen Abstand), der jüngste höchstens 15 Kerzen alt, beide höchstens 60 Kerzen auseinander.
+  function diverg(cs, r) {
+    const n = cs.length, K = 3, lows = [], highs = [];
+    for (let i = n - 1 - K; i >= Math.max(K, n - 90) && (lows.length < 2 || highs.length < 2); i--) {
+      let lo = true, hi = true;
+      for (let j = i - K; j <= i + K; j++) { if (cs[j].l < cs[i].l) lo = false; if (cs[j].h > cs[i].h) hi = false; }
+      if (lo && lows.length < 2 && !isNaN(r[i])) lows.push(i); if (hi && highs.length < 2 && !isNaN(r[i])) highs.push(i);
+    }
+    const ok = (a) => a.length === 2 && a[0] >= n - 15 && a[0] - a[1] >= 5 && a[0] - a[1] <= 60;
+    const bull = ok(lows) && cs[lows[0]].l < cs[lows[1]].l && r[lows[0]] > r[lows[1]] + 1 && r[lows[1]] < 45;
+    const bear = ok(highs) && cs[highs[0]].h > cs[highs[1]].h && r[highs[0]] < r[highs[1]] - 1 && r[highs[1]] > 55;
+    if (bull && (!bear || lows[0] > highs[0])) return { s: 1, a: lows[1], b: lows[0] };
+    if (bear) return { s: -1, a: highs[1], b: highs[0] };
+    return null;
+  }
+  function drawDiv(top, h) {
+    if (!div || !S.rsi || S.clean) return;
+    const col = div.s > 0 ? '#69f0ae' : '#ff8a80', pa = div.s > 0 ? candles[div.a].l : candles[div.a].h, pb = div.s > 0 ? candles[div.b].l : candles[div.b].h;
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(X(div.a), Y(pa)); ctx.lineTo(X(div.b), Y(pb)); ctx.stroke();
+    if (h > 30) { const RY = (v) => top + 4 + (100 - v) / 100 * (h - 8); ctx.beginPath(); ctx.moveTo(X(div.a), RY(rsi[div.a])); ctx.lineTo(X(div.b), RY(rsi[div.b])); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = div.s > 0 ? 'top' : 'bottom'; ctx.fillStyle = col;
+    ctx.fillText(div.s > 0 ? 'bullische Divergenz' : 'bärische Divergenz', (X(div.a) + X(div.b)) / 2, div.s > 0 ? Math.max(Y(pa), Y(pb)) + 6 : Math.min(Y(pa), Y(pb)) - 6);
+    ctx.restore();
+  }
+  function openSym(sym, tf) {
+    if (!SYMS.some((x) => x.id === sym)) return; const t = tab();
+    if (sym !== t.sym) { t.store = t.store || {}; t.store[t.sym] = t.drawings; t.drawings = t.store[sym] || []; delete t.store[sym]; S.sym = sym; undo = []; sel = null; }
+    loadTf(TF[tf] ? tf : S.tf); calcLoad();
+  }
   function calcInd() {
     const n = candles.length;
     rsi = new Float64Array(n).fill(NaN);
@@ -226,6 +267,7 @@
       else { g = (g * (RSI_N - 1) + u) / RSI_N; l = (l * (RSI_N - 1) + dn) / RSI_N; }
       rsi[i] = l ? 100 - 100 / (1 + g / l) : 100;
     }
+    div = n > 40 ? diverg(candles, rsi) : null;
     let tr = 0; atr = NaN;
     for (let i = 1; i < n; i++) {
       const c = candles[i], pc = candles[i - 1].c, t = Math.max(c.h - c.l, Math.abs(c.h - pc), Math.abs(c.l - pc));
@@ -536,6 +578,7 @@
     // Zeichnungen
     if (window.__pat) window.__pat.ghosts(ctx, patEnv());
     if (window.__al && !S.clean) window.__al.draw(ctx, patEnv());
+    { const rp0 = panes.find((p) => p.id === 'rsi' && !p.min); drawDiv(rp0 ? rp0.top : 0, rp0 ? rp0.h : 0); }
     for (const d of S.drawings) { drawShape(d, d === sel); ctx.globalAlpha = 1; }
     if (drag && drag.type === 'draw') { drawShape(drag.d, true); ctx.globalAlpha = 1; }
     if (pending) { drawShape(pending, true); ctx.globalAlpha = 1; }
@@ -1240,6 +1283,14 @@
       const pv = candles[n - 2], kz = pv && (long ? last.c > last.o && last.c > pv.h : last.c < last.o && last.c < pv.l);
       add('conf', 'Bestätigung:', pro ? 2 : contra ? 0 : wait || kz ? 1 : 0, pro ? 'Bestätigtes Muster in Trade-Richtung: ' + pro + '.' : contra ? 'Achtung: bestätigtes Gegenmuster (' + contra + ').' : wait ? 'Muster «' + wait + '» ist da, aber noch nicht bestätigt – Schlusskurs jenseits der Linie abwarten.' : kz ? 'Die letzte Kerze schliesst ' + (long ? 'über dem Vorhoch' : 'unter dem Vortief') + ' – eine einfache Bestätigung, aber kein Muster.' : 'Keine Bestätigung sichtbar – weder ein Muster noch eine Kerze in Trade-Richtung.');
     }
+    // 9 Volumen: zieht die letzte abgeschlossene Kerze mit?
+    if (n > 25) {
+      const c = candles[n - 2]; let av = 0; for (let i = n - 22; i < n - 2; i++) av += candles[i].v; av /= 20;
+      if (av > 0) { const rel = c.v / av, withT = long ? c.c > c.o : c.c < c.o;
+        add('vol', 'Volumen:', rel >= 1.5 ? (withT ? 2 : 0) : rel >= 0.8 ? 1 : 1, 'Letzte abgeschlossene Kerze mit ' + rel.toFixed(1) + '× dem üblichen Volumen' + (rel >= 1.5 ? (withT ? ' in Trade-Richtung – die Bewegung wird getragen.' : ' gegen die Trade-Richtung – Vorsicht.') : rel < 0.8 ? ' – wenig Beteiligung, Ausbrüche scheitern so öfter.' : ' – unauffällig.')); }
+    }
+    // 10 Divergenz zwischen Kurs und RSI
+    if (div) add('div', 'Divergenz:', div.s === s ? 2 : 0, (div.s > 0 ? 'Bullische' : 'Bärische') + ' RSI-Divergenz – ' + (div.s === s ? 'stützt den Trade.' : 'spricht gegen den Trade: Der Schwung lässt nach.'));
     const bad = items.filter((c) => c.s === 'bad').length, q = max ? pts / max : 0;
     const v = geo ? 'bad' : q >= 0.75 && !bad ? 'ok' : q >= 0.5 && bad <= 1 ? 'mid' : 'bad';
     return { long, e, tg, st, risk, crv, items, pts, max, v, vt: { ok: 'Der Trade passt', mid: 'Nur mit Vorbehalt', bad: 'Besser auslassen' }[v] };
@@ -1312,6 +1363,6 @@
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. in einer Vorschau nicht erlaubt */ });
-  window.__chart = { S, view, fmt, stateKey: KEY, keys: KEYS, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; }, get live() { return !demo && !rp; }, get replay() { return !!rp; }, rp: { start: rpStart, step: rpStep, play: rpPlay, end: rpEnd }, get rsi() { return rsi; }, symOf, tfl: TFL, syms: SYMS, tradeCheck,
+  window.__chart = { S, view, fmt, stateKey: KEY, keys: KEYS, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; }, get live() { return !demo && !rp; }, get replay() { return !!rp; }, rp: { start: rpStart, step: rpStep, play: rpPlay, end: rpEnd }, get rsi() { return rsi; }, get div() { return div; }, ta: { emaOf, rsiOf, diverg }, open: openSym, tfs: Object.keys(TF), symOf, tfl: TFL, syms: SYMS, tradeCheck,
     pat: { setTool, add: commit, remove: removeSel, undo: pushUndo, touch: () => { save(); dirty = true; }, select: (d) => { sel = d; dirty = true; }, redraw: () => { dirty = true; }, color: () => S.color } };
 })();

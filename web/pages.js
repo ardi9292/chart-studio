@@ -2,7 +2,7 @@
   'use strict';
   // Seitenleiste und die Seiten neben dem Chart: Fear & Greed, Bitcoin-ETF-Flows, Rechner.
   const C = window.__chart, $ = (id) => document.getElementById(id), EKEY = 'chartstudio.etf';
-  const PG = { chart: 'pgChart', spot: 'pgSpot', map: 'pgMap', fng: 'pgFng', rainbow: 'pgRainbow', alt: 'pgAlt', halv: 'pgHalv', etf: 'pgEtf', calc: 'pgCalc', lex: 'pgLex', journal: 'pgJournal' };
+  const PG = { chart: 'pgChart', spot: 'pgSpot', map: 'pgMap', fng: 'pgFng', rainbow: 'pgRainbow', alt: 'pgAlt', halv: 'pgHalv', etf: 'pgEtf', calc: 'pgCalc', lex: 'pgLex', journal: 'pgJournal', radar: 'pgRadar' };
   const MON = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
   const FNG = { 'Extreme Fear': 'Extreme Angst', Fear: 'Angst', Neutral: 'Neutral', Greed: 'Gier', 'Extreme Greed': 'Extreme Gier' };
 
@@ -22,7 +22,7 @@
     C.S.page = pg; C.save(); refresh(pg);
   }
   function refresh(pg) {
-    if (pg === 'journal') window.__jr.show(); else if (pg === 'lex') window.__lex.show(); else if (pg === 'spot') window.__spot.show(); else if (pg === 'map') window.__map.show(); else if (pg === 'rainbow') window.__extra.rainbow(); else if (pg === 'alt') window.__extra.alt(); else if (pg === 'halv') window.__halving.show(); else if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') { C.calcLoad(); window.__dca.show(); }
+    if (pg === 'radar') window.__radar.show(); else if (pg === 'journal') window.__jr.show(); else if (pg === 'lex') window.__lex.show(); else if (pg === 'spot') window.__spot.show(); else if (pg === 'map') window.__map.show(); else if (pg === 'rainbow') window.__extra.rainbow(); else if (pg === 'alt') window.__extra.alt(); else if (pg === 'halv') window.__halving.show(); else if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') { C.calcLoad(); window.__dca.show(); }
   }
   document.querySelectorAll('#side [data-pg]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pg)));
   // offene Seite alle 5 Minuten und beim Zurückkehren in die App auffrischen (der Chart selbst läuft ohnehin live)

@@ -291,3 +291,7 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 @media (max-width:700px){.rpbar{bottom:calc(64px + env(safe-area-inset-bottom));position:fixed}}
 
 .lexbt .jrwrap{padding:0;margin-top:8px}.jrt tr.lexsum td{font-weight:700;border-top:1px solid #26344f}
+
+.rdp{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#16233b;color:#c9d3e3}.rdp.up{background:#0f3d2a;color:#69f0ae}.rdp.dn{background:#3d1519;color:#ff8a80}.rdp.wait{background:#3d330f;color:#f5c518}
+#pgRadar .jrt th[data-s]{cursor:pointer;text-decoration:underline dotted}#pgRadar .card{padding:10px 14px}#pgRadar .jrwrap{padding:0}.rdk .jrv{font-size:20px}.rdk .lexno{margin:6px 0 0}
+#pgRadar .jrt .tb{height:26px;border-radius:6px}

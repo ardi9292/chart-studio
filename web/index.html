@@ -24,6 +24,7 @@
   <button data-pg="fng"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.2"/></svg><span>Fear &amp; Greed</span></button>
   <button id="sideMore" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h0M12 12h0M19 12h0" stroke-width="3"/></svg><span>Mehr</span></button>
   <div id="sideBox" class="morebox">
+  <button data-pg="radar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg><span>Markt-Radar</span></button>
   <button data-pg="journal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16l2 2 4-4"/></svg><span>Trade-Journal</span></button>
   <button data-pg="lex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4M9 8h6M9 12h4"/></svg><span>Muster-Lexikon</span></button>
   <button data-pg="rainbow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0"/></svg><span>Rainbow-Chart</span></button>
@@ -217,6 +218,18 @@
   <div class="row"><input id="lexSearch" class="lexsearch" type="search" placeholder="Suchen, z. B. Keil, Hammer, Retest" aria-label="Im Lexikon suchen"><div id="lexFilter" class="seg lexseg"></div></div>
   <div id="lexBody"></div>
 </section>
+<section id="pgRadar" class="pg wide" hidden>
+  <h1>Markt-Radar</h1>
+  <p class="sub">Wo passiert gerade etwas? Der Markt aus dem Chart über alle Zeiteinheiten, ein Scanner über alle Krypto-Märkte und die Derivate-Daten, die zeigen, ob eine Seite überfüllt ist.</p>
+  <h2 id="rdMtfT">Zeiteinheiten auf einen Blick</h2>
+  <div id="rdMtf" class="card"></div>
+  <h2 id="rdDerT">Derivate-Daten</h2>
+  <div id="rdDer"></div>
+  <h2>Scanner</h2>
+  <p class="sub">Sucht in allen Krypto-Märkten nach Mustern, Divergenzen, RSI-Extremen und auffälligem Volumen. Klick auf eine Spaltenüberschrift sortiert.</p>
+  <div class="row"><div id="rdTf" class="seg"></div><button class="tb" id="rdGo">Jetzt suchen</button><span id="rdMsg" class="lexno"></span></div>
+  <div id="rdScan" class="card"></div>
+</section>
 <section id="pgJournal" class="pg wide" hidden>
   <h1>Trade-Journal</h1>
   <p class="sub">Papier-Trading ohne echtes Geld: Eingezeichnete Positionen laufen mit dem Kurs mit und werden bei Stop oder Ziel abgeschlossen. Die Auswertung zeigt, welche Muster und welche Checklisten-Urteile bei dir wirklich funktionieren.</p>
@@ -290,6 +303,7 @@
 <script src="lexicon.js"></script>
 <script src="journal.js"></script>
 <script src="alarm.js"></script>
+<script src="radar.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>
