@@ -71,6 +71,7 @@
   <button id="cleanBtn" class="tb" title="Alle Indikatoren aus- und wieder einblenden">Nur Chart</button>
   <div class="grow"></div>
   <div id="fng" class="fng"></div>
+  <button id="rpBtn" class="tb" title="Replay: vergangene Kurse Kerze für Kerze abspielen und üben">Replay</button>
   <button id="alBtn" class="tb" title="Alarme: Preis, Muster, RSI, Zonen">Alarme</button>
   <button id="assistBtn" class="tb">Assistent</button>
   <button id="setBtn" class="tb" title="Einstellungen: Schlüssel für Kurse und ETF-Daten">⚙</button>
@@ -105,6 +106,7 @@
     <button id="clear" title="Alle Zeichnungen löschen (zweimal klicken)">🗑</button>
   </aside>
   <section id="wrap" class="wrap">
+    <div id="rpBar" class="rpbar" hidden><button id="rpPlay" class="tb">▶ Abspielen</button><button id="rpNext" class="tb" title="Eine Kerze weiter">+1</button><button id="rpNext10" class="tb" title="Zehn Kerzen weiter">+10</button><button id="rpSpeed" class="tb" title="Geschwindigkeit">2×</button><button id="rpPick" class="tb" title="Startpunkt im Chart wählen">Start wählen</button><span id="rpInfo"></span><button id="rpEnd" class="tb">Beenden</button></div>
     <canvas id="cv"></canvas>
     <div id="ohlc" class="ohlc"></div>
     <input id="txt" class="txt" type="text" maxlength="80" placeholder="Text, Enter" hidden>

@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.38.0';
+  const VERSION = '0.39.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -346,6 +346,7 @@
   function status(t, warn) { const s = $('status'); s.textContent = t; s.classList.toggle('warn', !!warn); }
   async function loadTf(tf) {
     const g = ++gen;
+    if (rp) { clearInterval(rp.timer); rp = null; if (window.__jr) window.__jr.endSim(); rpUi(); }
     S.tf = tf; save(); noMore = false; candles = []; renderTabs();
     if (ws) { ws.onclose = null; ws.close(); ws = null; }
     document.querySelectorAll('#tfs button').forEach((b) => b.classList.toggle('on', b.dataset.tf === tf));
@@ -367,6 +368,7 @@
     dirty = true;
   }
   function applyCandle(c) {
+    if (rp) return;
     const last = candles[candles.length - 1];
     if (last && last.t === c.t) candles[candles.length - 1] = c;
     else if (!last || c.t > last.t) { candles.push(c); if (view.right >= candles.length - 2) view.right += 1; }
@@ -402,7 +404,7 @@
     } catch (e) { /* nächster Versuch in 5 Min */ }
   }
   async function loadOlder() {
-    if (loadingOld || noMore || demo || !candles.length) return;
+    if (loadingOld || noMore || demo || rp || !candles.length) return;
     loadingOld = true; const g = gen;
     try {
       const old = await fetchKlines(S.tf, candles[0].t - 1);
@@ -888,6 +890,7 @@
     if (m.y >= ch) { drag = { type: 'pan', m, r: view.right, lo: view.pmin, hi: view.pmax, flat: true }; return; }
     if (tool !== 'cursor') {
       const pt = toPt(m);
+      if (tool === 'rpick') { const i = Math.round(iAt(m.x)) + 1; setTool('cursor'); if (rp) rpStart(i); return; }
       if (tool === 'alarm') { if (window.__al) window.__al.add(pt.p); setTool('cursor'); return; }
       if (tool.slice(0, 4) === 'pat:') { const d = window.__pat.make(tool.slice(4), iAt(m.x), pt.p, patEnv()); d.color = S.color; commit(d); return; }
       if (pending) { pending.pts[pending.pts.length - 1] = pt; advance(); return; }
@@ -1137,6 +1140,36 @@
   }
   function showAssist() { $('assist').hidden = !S.assist; $('assistBtn').classList.toggle('on', S.assist); dirty = true; }
   let assistHtml = '';
+  // ---------- Replay: den Chart Kerze für Kerze abspielen, ohne die Zukunft zu sehen ----------
+  let rp = null;
+  function rpSync() { const t = candles[candles.length - 1].t + TF[S.tf]; daily = rp.dfull.filter((c) => c.t + 864e5 <= t); weekly = rp.wfull.filter((c) => c.t + 6048e5 <= t); }
+  function rpStart(i) {
+    if (!candles.length) return;
+    if (!rp) { rp = { full: candles, dfull: daily, wfull: weekly, speed: 2, timer: 0, on: false }; if (ws) { ws.onclose = null; ws.close(); ws = null; } clearInterval(pollT); }
+    rpPlay(false); i = Math.max(Math.min(60, rp.full.length - 1), Math.min(rp.full.length - 1, Math.round(i)));
+    candles = rp.full.slice(0, i); rpSync(); classify(0); sel = null; view.right = candles.length - 1 + 12; view.auto = true; dirty = true; rpUi();
+  }
+  function rpStep(k) {
+    if (!rp) return;
+    for (let q = 0; q < (k || 1); q++) { if (candles.length >= rp.full.length) { rpPlay(false); break; } candles.push(rp.full[candles.length]); view.right += 1; }
+    rpSync(); classify(candles.length - 1); dirty = true; rpUi(); if (window.__jr) window.__jr.settle();
+  }
+  function rpPlay(on) { if (!rp) return; clearInterval(rp.timer); rp.on = !!on && candles.length < rp.full.length; rp.timer = rp.on ? setInterval(() => rpStep(1), 900 / rp.speed) : 0; rpUi(); }
+  function rpEnd() { if (!rp) return; clearInterval(rp.timer); rp = null; if (window.__jr) window.__jr.endSim(); rpUi(); loadTf(S.tf); }
+  function rpUi() {
+    const bar = $('rpBar'); bar.hidden = !rp; $('rpBtn').classList.toggle('on', !!rp); if (!rp) return;
+    const left = rp.full.length - candles.length;
+    $('rpPlay').textContent = rp.on ? '❚❚ Pause' : '▶ Abspielen'; $('rpInfo').textContent = fmtTime(candles[candles.length - 1].t, true) + ' · noch ' + left + ' Kerze' + (left === 1 ? '' : 'n');
+    $('rpSpeed').textContent = rp.speed + '×'; status('Replay – vergangene Kurse, kein Live-Kurs', true);
+  }
+  $('rpBtn').addEventListener('click', () => { if (rp) rpEnd(); else rpStart(candles.length - Math.min(300, Math.round(candles.length * 0.4))); });
+  $('rpBar').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || !rp) return;
+    if (b.id === 'rpPlay') rpPlay(!rp.on); else if (b.id === 'rpNext') { rpPlay(false); rpStep(1); } else if (b.id === 'rpNext10') { rpPlay(false); rpStep(10); }
+    else if (b.id === 'rpSpeed') { rp.speed = { 1: 2, 2: 5, 5: 10, 10: 1 }[rp.speed]; rpPlay(rp.on); }
+    else if (b.id === 'rpPick') { rpPlay(false); setTool('rpick'); status('Replay: In den Chart klicken, ab welcher Kerze abgespielt werden soll', true); }
+    else if (b.id === 'rpEnd') rpEnd();
+  });
   // Trade-Checkliste: prüft eine eingezeichnete Long-/Short-Position gegen Trend, Chance/Risiko, Indikatoren, Zonen und Bestätigung
   function tradeCheck(d) {
     const n = candles.length, last = candles[n - 1], e = d.pts[0].p, tg = d.pts[1].p, st = d.pts[2].p, long = tg >= e, s = long ? 1 : -1, risk = Math.abs(e - st), crv = risk ? Math.abs(tg - e) / risk : 0;
@@ -1279,6 +1312,6 @@
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. in einer Vorschau nicht erlaubt */ });
-  window.__chart = { S, view, fmt, stateKey: KEY, keys: KEYS, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; }, get live() { return !demo; }, get rsi() { return rsi; }, symOf, tfl: TFL, syms: SYMS, tradeCheck,
+  window.__chart = { S, view, fmt, stateKey: KEY, keys: KEYS, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; }, get live() { return !demo && !rp; }, get replay() { return !!rp; }, rp: { start: rpStart, step: rpStep, play: rpPlay, end: rpEnd }, get rsi() { return rsi; }, symOf, tfl: TFL, syms: SYMS, tradeCheck,
     pat: { setTool, add: commit, remove: removeSel, undo: pushUndo, touch: () => { save(); dirty = true; }, select: (d) => { sel = d; dirty = true; }, redraw: () => { dirty = true; }, color: () => S.color } };
 })();

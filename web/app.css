@@ -285,3 +285,9 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .al-r{display:flex;justify-content:space-between;align-items:center;padding:2px 8px;font-variant-numeric:tabular-nums}.almenu .al-r button{width:28px;text-align:center;padding:2px 0}
 .al-l{padding:4px 8px}.al-l b{display:block;font-weight:600;font-size:13px}.al-l span{color:#8a99b3;font-size:12px}.al-w{color:#ffb74d!important}
 #alBtn{position:relative}#alBtn[data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:#ffb74d;color:#000;font-size:11px;font-weight:700;line-height:16px;text-align:center;padding:0 3px}
+
+.rpbar{width:max-content;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;background:rgba(15,24,40,.96);border:1px solid #ffb74d;border-radius:12px;padding:6px 10px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:calc(100% - 16px)}
+.rpbar[hidden]{display:none}.rpbar .tb{border-radius:8px;height:32px}.rpbar span{color:#ffe0b2;font-size:13px;font-variant-numeric:tabular-nums;padding:0 6px}
+@media (max-width:700px){.rpbar{bottom:calc(64px + env(safe-area-inset-bottom));position:fixed}}
+
+.lexbt .jrwrap{padding:0;margin-top:8px}.jrt tr.lexsum td{font-weight:700;border-top:1px solid #26344f}

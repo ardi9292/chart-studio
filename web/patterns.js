@@ -290,8 +290,8 @@
     }
     return out;
   }
-  function scan(E) {
-    const cs = E.candles, n = cs.length, a = Math.max(0, n - 600), res = [];
+  function scan(E, o) {
+    const cs = E.candles, n = cs.length, a = Math.max(0, n - (o && o.win || 600)), res = [], rec = o && o.recent ? n - o.recent : -1; // rec: nur Muster, deren letzter Wendepunkt jung ist (Rückrechnung)
     if (n < 40) return res;
     let rng = 0; for (let i = a; i < n; i++) rng += cs[i].h - cs[i].l; rng /= (n - a);
     const pt = (i, p) => ({ t: cs[i].t, p });
@@ -306,14 +306,14 @@
       for (let j = 0; j < pv.length; j++) {
         for (const def of PATS) {
           if (def.g !== 'rev') continue;
-          const m = def.tpl.length - 1, w = pv.slice(j, j + m); if (w.length < m || w[0].t !== -def.s) continue;
+          const m = def.tpl.length - 1, w = pv.slice(j, j + m); if (w.length < m || w[0].t !== -def.s || w[m - 1].i < rec) continue;
           // Start: äusserster Kurs in der Zeit vor dem ersten Tief (so lang wie das Muster selbst)
           const span = Math.max(5, w[m - 1].i - w[0].i); let si = -1, sv = -Infinity;
           for (let i = Math.max(a, w[0].i - span); i < w[0].i; i++) { const v = def.s > 0 ? cs[i].h : -cs[i].l; if (v > sv) { sv = v; si = i; } }
           if (si >= 0) tryIt(def, [pt(si, def.s * sv)].concat(w.map((q) => pt(q.i, q.p))));
         }
         for (let m = 5; m <= 8; m++) {
-          const w = pv.slice(j, j + m); if (w.length < m) break;
+          const w = pv.slice(j, j + m); if (w.length < m) break; if (w[m - 1].i < rec) continue;
           const hs = w.filter((q) => q.t > 0), ls = w.filter((q) => q.t < 0); if (hs.length < 2 || ls.length < 2) continue;
           const pts = [pt(hs[0].i, hs[0].p), pt(hs[hs.length - 1].i, hs[hs.length - 1].p), pt(ls[0].i, ls[0].p), pt(ls[ls.length - 1].i, ls[ls.length - 1].p)];
           for (const def of PATS) if (def.g === 'lin') tryIt(def, pts);
@@ -399,5 +399,36 @@
   });
   document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('#patMenu')) menu.hidden = true; });
 
-  window.__pat = { draw, hit, make, panel, analyse, snap, scan, ghosts, open, list: PATS, get found() { return found; } };
+  // Rückrechnung: die Erkennung Schritt für Schritt über die geladenen Kerzen laufen lassen (ohne Blick in die Zukunft)
+  // und danach am weiteren Verlauf messen, ob Bestätigung, Ziel oder Stop kam.
+  async function backtest(onProg) {
+    const E0 = lastE; if (!E0) return null; const cs = E0.candles.slice(), N = cs.length, seen = new Map(), step = 3;
+    if (N < 150) return { n: N, rows: [] };
+    let last = Date.now();
+    for (let n = 120; n <= N; n += step) {
+      const E = Object.assign({}, E0, { candles: cs.slice(0, n) });
+      for (const f of scan(E, { win: 400, recent: 30 })) {
+        const key = f.k + '|' + f.pts.map((p) => p.t).join(',');
+        if (seen.has(key)) continue;
+        // schon ein fast gleiches Muster derselben Art gemerkt? (gleiche Art, Überlappung der Kerzen > 60 %)
+        let dup = false; for (const o of seen.values()) if (o.k === f.k && Math.min(o.i1, f.i1) - Math.max(o.i0, f.i0) > 0.6 * Math.min(o.i1 - o.i0, f.i1 - f.i0)) { dup = true; break; }
+        const A = analyse({ type: 'pat', k: f.k, pts: f.pts }, E); if (!A.lv) continue;
+        seen.set(key, { k: f.k, i0: f.i0, i1: f.i1, at: n, lvs: [A.lv, A.lv2].filter(Boolean), dup });
+      }
+      if (Date.now() - last > 40) { if (onProg) onProg(n / N); await new Promise((r) => setTimeout(r, 0)); last = Date.now(); }
+    }
+    const by = new Map();
+    for (const o of seen.values()) {
+      if (o.dup) continue;
+      const R = by.get(o.k) || { k: o.k, n: 0, conf: 0, win: 0, loss: 0, open: 0, sumR: 0 }; by.set(o.k, R); R.n++;
+      const wait = Math.max(20, 3 * (o.i1 - o.i0)); let lv = null, j = -1;
+      for (let i = o.i1 + 1; i < N && i <= o.i1 + wait && !lv; i++) for (const q of o.lvs) if (q.dir > 0 ? cs[i].c > q.entry : cs[i].c < q.entry) { lv = q; j = i; break; }
+      if (!lv) continue;
+      R.conf++; let res = 0;
+      for (let i = j + 1; i < N; i++) { const stop = lv.dir > 0 ? cs[i].l <= lv.stop : cs[i].h >= lv.stop, goal = lv.dir > 0 ? cs[i].h >= lv.target : cs[i].l <= lv.target; if (stop) { res = -1; break; } if (goal) { res = 1; break; } }
+      if (res > 0) { R.win++; R.sumR += lv.crv; } else if (res < 0) { R.loss++; R.sumR -= 1; } else R.open++;
+    }
+    return { n: N, t0: cs[0].t, t1: cs[N - 1].t, rows: [...by.values()].map((r) => Object.assign(r, { name: BY[r.k].n })).sort((a, b) => b.n - a.n) };
+  }
+  window.__pat = { draw, hit, make, panel, analyse, snap, scan, ghosts, open, backtest, list: PATS, get found() { return found; } };
 })();

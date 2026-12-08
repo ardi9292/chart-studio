@@ -40,7 +40,7 @@
   // Zustände des offenen Charts: nur Wechsel melden, nie den Stand beim Laden
   let base = '', rsiSt = '', zoneIn = '', pats = new Map(), warm = 0;
   function tick() {
-    const cs = C.candles; if (!cs.length || !C.live && !C.demo) return; const px = cs[cs.length - 1].c, key = S.sym + S.tf;
+    const cs = C.candles; if (!cs.length || C.replay || !C.live && !C.demo) return; const px = cs[cs.length - 1].c, key = S.sym + S.tf;
     if (key !== base) { base = key; warm = Date.now() + 8000; } // nach Markt- oder Zeitwechsel erst den Stand merken
     const quiet = Date.now() < warm, head = name(S.sym) + ' · ' + C.tfl[S.tf] + ': ';
     price(S.sym, px);

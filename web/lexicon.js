@@ -205,6 +205,7 @@
   function build() {
     built = true; const root = $('lexBody');
     let h = '<div class="card lexsteps"><div class="k">So gehst du bei jedem Muster vor</div><ol>' + STEPS.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol></div>';
+    h += '<div class="card lexbt" data-g="bt"><div class="k">Rückrechnung: Wie oft gingen die Muster hier auf?</div><p>Lässt die automatische Erkennung Schritt für Schritt über die geladenen Kerzen laufen – ohne Blick in die Zukunft – und misst danach, ob Bestätigung, Ziel oder Stop kam. Gilt nur für den Markt und die Zeiteinheit, die im Chart gerade geladen sind.</p><div class="row"><button class="tb" id="lexBt">Rückrechnung starten</button><span id="lexBtMsg" class="lexno"></span></div><div id="lexBtOut"></div></div>';
     h += '<h2 class="lexh" data-g="chart">Chartmuster</h2>';
     h += CHART.map((it) => '<article class="card lex" data-g="' + it.g + '" data-s="' + esc((it.n + ' ' + it.en + ' ' + it.kind).toLowerCase()) + '" id="lex-' + it.k + '">' +
       '<div class="lexfig"><canvas data-p="' + it.k + '" role="img" aria-label="Schaubild ' + esc(it.n) + ': Kursverlauf mit Bestätigung, Einstieg, Stop und Ziel"></canvas><button class="tb lexre" data-re="' + it.k + '">Nochmals abspielen</button></div>' +
@@ -230,7 +231,7 @@
     root.querySelectorAll('[data-s]').forEach((el) => { const g = el.dataset.g || 'term', ok = (filter === 'all' || filter === g) && (!q || el.dataset.s.indexOf(q) >= 0); el.hidden = !ok; if (ok) shown++; });
     const has = (g) => [...root.querySelectorAll('[data-s]')].some((el) => !el.hidden && (g === 'chart' ? ['up', 'down', 'tri', 'cont'].indexOf(el.dataset.g) >= 0 : (el.dataset.g || 'term') === g));
     root.querySelectorAll('.lexh, p.sub[data-g], .lexgrid, .lexterms, .lexcheck').forEach((el) => { el.hidden = !has(el.dataset.g); });
-    root.querySelector('.lexsteps').hidden = filter !== 'all' || !!q; $('lexNone').hidden = shown > 0;
+    root.querySelector('.lexsteps').hidden = filter !== 'all' || !!q; root.querySelector('.lexbt').hidden = filter !== 'all' || !!q; $('lexNone').hidden = shown > 0;
     $('lexFilter').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.f === filter));
     if (reduce || !io) live.forEach((s, cv) => { if (cv.getBoundingClientRect().width > 0) still(cv, s); });
   }
@@ -244,6 +245,19 @@
     });
   }
   function show() { if (!built) { build(); wire(); } apply(); examples(); live.forEach((s) => { s.t0 = 0; }); kick(); }
+  async function runBt(b) {
+    const P = window.__pat, msg = $('lexBtMsg'), out = $('lexBtOut'); if (!P || b.disabled) return;
+    b.disabled = true; msg.textContent = 'Rechne … 0 %';
+    let R = null; try { R = await P.backtest((f) => { msg.textContent = 'Rechne … ' + Math.round(f * 100) + ' %'; }); } catch (e) { R = null; }
+    b.disabled = false;
+    if (!R) { msg.textContent = 'Nicht möglich – zuerst den Chart öffnen, damit Kerzen geladen sind.'; return; }
+    const d = (t) => new Date(t).toLocaleDateString('de-CH'), tot = R.rows.reduce((a, r) => ({ n: a.n + r.n, conf: a.conf + r.conf, win: a.win + r.win, loss: a.loss + r.loss, open: a.open + r.open, sumR: a.sumR + r.sumR }), { n: 0, conf: 0, win: 0, loss: 0, open: 0, sumR: 0 });
+    msg.textContent = esc(C.symOf(C.S.sym).n) + ' · ' + esc(C.tfl[C.S.tf]) + ' · ' + R.n + ' Kerzen' + (R.t0 ? ' (' + d(R.t0) + ' bis ' + d(R.t1) + ')' : '');
+    if (!R.rows.length) { out.innerHTML = '<p class="lexno">In diesen Kerzen wurde kein Muster erkannt. Im Chart weiter zurückscrollen lädt mehr Geschichte.</p>'; return; }
+    const row = (name, r, cls) => { const dn = r.win + r.loss; return '<tr class="' + (cls || '') + '"><td>' + esc(name) + '</td><td>' + r.n + '</td><td>' + r.conf + '</td><td>' + r.win + '</td><td>' + r.loss + '</td><td>' + r.open + '</td><td>' + (dn ? Math.round(r.win / dn * 100) + ' %' : '–') + '</td><td class="' + (r.sumR > 0 ? 'up' : r.sumR < 0 ? 'dn' : '') + '">' + (dn ? (r.sumR / dn > 0 ? '+' : '') + (r.sumR / dn).toFixed(2) + ' R' : '–') + '</td></tr>'; };
+    out.innerHTML = '<div class="jrwrap"><table class="jrt"><tr><th>Muster</th><th>Erkannt</th><th>Bestätigt</th><th>Ziel</th><th>Stop</th><th>Offen</th><th>Trefferquote</th><th>Schnitt je Trade</th></tr>' + R.rows.map((r) => row(r.name, r)).join('') + row('Alle zusammen', tot, 'lexsum') + '</table></div>' +
+      '<p class="lexno">Annahmen: Einstieg zum Ausbruchskurs bei Schlusskurs jenseits der Linie, Stop und Ziel nach den Regeln des Musters; treffen Stop und Ziel in derselben Kerze, zählt der Stop. Ohne Gebühren und Slippage. ' + (tot.win + tot.loss < 30 ? 'Bei nur ' + (tot.win + tot.loss) + ' abgeschlossenen Fällen ist das Ergebnis weitgehend Zufall.' : 'Vergangene Trefferquoten sagen nichts Sicheres über die Zukunft.') + '</p>';
+  }
   const toChart = () => document.querySelector('#side [data-pg="chart"]').click();
   function wire() {
     $('lexFilter').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; apply(); kick(); });
@@ -251,6 +265,7 @@
     $('lexBody').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.re) { const cv = b.parentNode.querySelector('canvas'), s = live.get(cv); if (s) { s.t0 = 0; s.on = true; if (reduce) still(cv, s); else kick(); } }
+      else if (b.id === 'lexBt') runBt(b);
       else if (b.dataset.pos) { toChart(); C.pat.setTool(b.dataset.pos); }
       else if (b.dataset.draw) { toChart(); C.pat.setTool('pat:' + b.dataset.draw); }
       else if (b.dataset.open) { toChart(); setTimeout(() => window.__pat.open(+b.dataset.open), 60); }

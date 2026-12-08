@@ -15,7 +15,7 @@
   const touch = () => { rev++; C.save(); C.pat.redraw(); if (!$('pgJournal').hidden) render(); };
   const dayKey = (t) => new Date(t).toLocaleDateString('de-CH');
   function risk() {
-    const L = lim(), today = dayKey(Date.now()), dayR = S.journal.filter((t) => DONE(t) && dayKey(t.tClose) === today).reduce((a, t) => a + t.r, 0), openR = S.journal.filter(ACT).length;
+    const L = lim(), today = dayKey(Date.now()), dayR = S.journal.filter((t) => DONE(t) && !t.sim && dayKey(t.tClose) === today).reduce((a, t) => a + t.r, 0), openR = S.journal.filter((t) => ACT(t) && !!t.sim === !!C.replay).length;
     return { dayR, openR, L, dayHit: dayR <= -L.day, openHit: openR >= L.open };
   }
   // Kerzen durchgehen: Einstieg, dann Stop oder Ziel. Trifft eine Kerze beides, zählt der Stop (vorsichtige Annahme).
@@ -50,8 +50,9 @@
     try {
       for (const t of S.journal.filter(ACT)) {
         const was = t.status;
-        if (t.sym === S.sym && C.candles.length) { if (C.live || C.demo) ch = walk(t, C.candles.slice(-1500)) || ch; t.px = C.candles[C.candles.length - 1].c; }
-        else if (!C.demo && C.symOf(t.sym).src === 'binance') {
+        if (C.replay ? !t.sim : t.sim) continue; // Replay-Trades laufen nur im Replay, echte Papier-Trades nur am Live-Kurs
+        if (t.sym === S.sym && C.candles.length && (C.replay || !t.sim)) { if (C.live || C.demo || C.replay) ch = walk(t, C.candles.slice(-1500)) || ch; t.px = C.candles[C.candles.length - 1].c; }
+        else if (!C.demo && !C.replay && C.symOf(t.sym).src === 'binance') {
           for (let n = 0; n < 5 && ACT(t); n++) { const cs = await klines(t.sym, t.tChk); if (!cs || !cs.length) break; ch = walk(t, cs) || ch; t.px = cs[cs.length - 1].c; if (cs.length < 1000) break; }
         }
         if (t.status !== was && window.__al && window.__al.opt('trade')) window.__al.fire('Papier-Trade ' + C.symOf(t.sym).n + ' ' + (t.dir > 0 ? 'Long' : 'Short') + ': ' + STT[t.status], DONE(t) ? 'Ergebnis ' + (t.r > 0 ? '+' : '') + t.r.toFixed(2) + ' R.' : t.status === 'open' ? 'Einstieg bei ' + C.fmt(t.e) + ' erreicht.' : 'Der Kurs lief zum Stop, bevor der Einstieg kam.');
@@ -64,14 +65,15 @@
     const cs = C.candles, px = cs[cs.length - 1].c, now = cs[cs.length - 1].t, at = Math.abs(px - T.e) <= T.risk * 0.05;
     const conf = T.items.find((c) => c.k === 'conf'), m = conf && /Muster(?: in Trade-Richtung: | «)([^.»]+)/.exec(conf.t);
     const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sym: S.sym, tf: S.tf, dir: T.long ? 1 : -1, e: T.e, st: T.st, tg: T.tg, crv: +T.crv.toFixed(2), amt: S.risk, size: S.risk / T.risk,
-      t0: now, p0: px, tChk: now, status: at ? 'open' : 'pending', pts: T.pts, max: T.max, v: T.v, chk: T.items.filter((c) => c.s).map((c) => c.k + ':' + c.s).join(','), pat: m ? m[1] : '', note: '', real: false };
+      t0: now, p0: px, tChk: now, status: at ? 'open' : 'pending', pts: T.pts, max: T.max, v: T.v, chk: T.items.filter((c) => c.s).map((c) => c.k + ':' + c.s).join(','), pat: m ? m[1] : '', note: '', real: false, sim: !!C.replay };
     if (at) { t.tOpen = now; t.e = px; const rk = Math.abs(px - t.st); if (rk) { t.crv = +(Math.abs(t.tg - px) / rk).toFixed(2); t.size = S.risk / rk; } }
     S.journal.unshift(t); if (S.journal.length > 500) S.journal.length = 500;
     d.jid = t.id; touch();
   }
   function close(t) {
     if (!ACT(t)) return;
-    if (t.status === 'pending') { t.status = 'cancel'; t.r = 0; t.tClose = Date.now(); }
+    if (t.status === 'pending') { t.status = 'cancel'; t.r = 0; t.tClose = t.sim ? t.tChk : Date.now(); }
+    else if (t.sim && !C.replay) { t.status = 'cancel'; t.r = 0; t.tClose = t.tChk; }
     else { const px = t.px || (t.sym === S.sym && C.candles.length ? C.candles[C.candles.length - 1].c : t.e), rk = Math.abs(t.e - t.st); t.status = 'closed'; t.exit = px; t.r = rk ? +((px - t.e) * t.dir / rk).toFixed(2) : 0; t.tClose = Date.now(); }
     touch();
   }
@@ -120,7 +122,7 @@
     if (done.length) {
       h += '<h2>Auswertung</h2><div class="card"><div class="k">Verlauf in R (alle abgeschlossenen Trades)</div><canvas id="jrCurve" class="jrcurve" role="img" aria-label="Verlauf des Ergebnisses in R"></canvas></div><div class="jrgrid">';
       const tbl = (title, rows) => '<div class="card"><div class="k">' + title + '</div><table class="jrt"><tr><th></th><th>Trades</th><th>Treffer</th><th>Schnitt</th><th>Summe</th></tr>' + rows.map((g) => '<tr><td>' + esc(g.k) + '</td><td>' + g.s.n + '</td><td>' + g.s.rate.toFixed(0) + ' %</td><td class="' + cls(g.s.avg) + '">' + rTxt(g.s.avg) + '</td><td class="' + cls(g.s.sum) + '">' + rTxt(g.s.sum) + '</td></tr>').join('') + '</table></div>';
-      h += tbl('Nach Urteil der Checkliste', group(done, (t) => t.v, (k) => VT[k] || k)) + tbl('Nach Muster', group(done, (t) => t.pat || 'ohne Muster')) + tbl('Nach Richtung', group(done, (t) => t.dir > 0 ? 'Long' : 'Short')) + tbl('Nach Markt', group(done, (t) => C.symOf(t.sym).n)) + '</div>';
+      h += tbl('Nach Urteil der Checkliste', group(done, (t) => t.v, (k) => VT[k] || k)) + tbl('Nach Muster', group(done, (t) => t.pat || 'ohne Muster')) + tbl('Nach Richtung', group(done, (t) => t.dir > 0 ? 'Long' : 'Short')) + tbl('Nach Markt', group(done, (t) => C.symOf(t.sym).n)) + tbl('Nach Art', group(done, (t) => t.real ? 'Echt' : t.sim ? 'Replay (Übung)' : 'Papier am Live-Kurs')) + '</div>';
       if (st.n < 20) h += '<p class="lexno">Erst ab etwa 20 bis 30 Trades sagen die Zahlen etwas aus. Bis dahin sind sie Zufall.</p>';
     }
     const old = J.filter((t) => !ACT(t));
@@ -132,7 +134,7 @@
     const fmt = C.fmt, dt = (t) => t ? new Date(t).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–';
     return '<div class="card jrwrap"><table class="jrt"><tr><th>Datum</th><th>Markt</th><th></th><th>Einstieg</th><th>Stop</th><th>Ziel</th><th>CRV</th><th>Checkliste</th><th>Muster</th><th>Status</th><th>' + (live ? 'Stand' : 'Ergebnis') + '</th><th>Notiz</th><th></th></tr>' + list.map((t) => {
       const rk = Math.abs(t.e - t.st), cur = live && t.status === 'open' && t.px && rk ? (t.px - t.e) * t.dir / rk : null, res = live ? cur : t.status === 'cancel' ? null : t.r;
-      return '<tr data-id="' + t.id + '"><td>' + dt(t.tOpen || t.t0) + '</td><td>' + esc(C.symOf(t.sym).n) + ' · ' + esc(C.tfl[t.tf] || t.tf) + '</td><td class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Long' : 'Short') + '</td><td>' + fmt(t.e) + '</td><td>' + fmt(t.st) + '</td><td>' + fmt(t.tg) + '</td><td>' + t.crv.toFixed(1) + '</td><td><span class="jrb ' + t.v + '">' + t.pts + '/' + t.max + '</span></td><td>' + esc(t.pat || '–') + '</td><td>' + STT[t.status] + '</td><td class="' + (res == null ? '' : cls(res)) + '">' + (res == null ? '–' : rTxt(res)) + '</td>' +
+      return '<tr data-id="' + t.id + '"><td>' + dt(t.tOpen || t.t0) + '</td><td>' + esc(C.symOf(t.sym).n) + ' · ' + esc(C.tfl[t.tf] || t.tf) + '</td><td class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Long' : 'Short') + '</td><td>' + fmt(t.e) + '</td><td>' + fmt(t.st) + '</td><td>' + fmt(t.tg) + '</td><td>' + t.crv.toFixed(1) + '</td><td><span class="jrb ' + t.v + '">' + t.pts + '/' + t.max + '</span></td><td>' + esc(t.pat || '–') + '</td><td>' + STT[t.status] + (t.sim ? ' · Replay' : '') + '</td><td class="' + (res == null ? '' : cls(res)) + '">' + (res == null ? '–' : rTxt(res)) + '</td>' +
         '<td><input class="jrnote" value="' + esc(t.note || '') + '" placeholder="Notiz" aria-label="Notiz"></td><td class="jract">' + (ACT(t) ? '<button class="tb" data-j="close">' + (t.status === 'pending' ? 'Verwerfen' : 'Schliessen') + '</button>' : '<label title="War das ein echter Trade?"><input type="checkbox" data-j="real"' + (t.real ? ' checked' : '') + '> echt</label><button class="tb" data-j="del" aria-label="Löschen" title="Löschen">×</button>') + '</td></tr>';
     }).join('') + '</table></div>';
   }
@@ -154,5 +156,6 @@
   window.addEventListener('resize', () => { if (!$('pgJournal').hidden) curve(S.journal.filter(DONE)); });
   setInterval(() => { if (!document.hidden && S.journal.some(ACT)) settle(); }, 20000);
   setTimeout(settle, 4000);
-  window.__jr = { show: () => { render(); settle(); }, box, act, risk, settle, walk, get rev() { return rev; }, active: () => S.journal.filter(ACT) };
+  function endSim() { let ch = false; S.journal.forEach((t) => { if (t.sim && ACT(t)) { t.status = 'cancel'; t.r = 0; t.tClose = t.tChk; ch = true; } }); if (ch) touch(); }
+  window.__jr = { endSim, show: () => { render(); settle(); }, box, act, risk, settle, walk, get rev() { return rev; }, active: () => S.journal.filter(ACT) };
 })();
