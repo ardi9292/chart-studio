@@ -189,6 +189,6 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .count div{background:#0a101c;border:1px solid #1c2a44;border-radius:12px;padding:16px 6px}
 .count b{display:block;font-size:clamp(30px,6vw,64px);line-height:1.1;font-variant-numeric:tabular-nums}
 .count span{color:#aab8cf;font-size:13px}
-.bar{height:10px;border-radius:5px;background:#0a101c;border:1px solid #1c2a44;overflow:hidden;margin-bottom:8px}
-.bar div{height:100%;background:#f5a742;width:0}
+.hbar{height:10px;border-radius:5px;background:#0a101c;border:1px solid #1c2a44;overflow:hidden;margin-bottom:8px}
+.hbar div{height:100%;background:#f5a742;width:0}
 .scroll{overflow-x:auto}
