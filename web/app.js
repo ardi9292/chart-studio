@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.14.0';
+  const VERSION = '0.15.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -87,7 +87,7 @@
       if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
       else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
       if (SCH[o.scheme] && o.sv === 2) S.scheme = o.scheme; // älterer Stand: einmalig auf die Vektorfarben umstellen
-      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
+      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; if (typeof o.page === 'string') S.page = o.page; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
       if (o.st && typeof o.st === 'object') ST.forEach((r) => { const v = +o.st[r[0]]; if (r[0] !== 'h' && v >= r[2] && v <= r[3]) S.st[r[0]] = v; });
       S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
@@ -950,8 +950,7 @@
   function calcLoad() { const c = (S.calc || {})[S.sym] || {}; $('cq').value = c.q || ''; $('cb').value = c.b || ''; $('ct').value = c.t || ''; calcUpd(); }
   ['cq', 'cb', 'ct'].forEach((id) => $(id).addEventListener('input', () => { S.calc = S.calc || {}; S.calc[S.sym] = { q: $('cq').value, b: $('cb').value, t: $('ct').value }; save(); calcUpd(); }));
   $('cnowBtn').addEventListener('click', (e) => { e.preventDefault(); if (candles.length) { $('cb').value = candles[candles.length - 1].c; $('cb').dispatchEvent(new Event('input')); } });
-  $('calcmenu').addEventListener('toggle', () => { if ($('calcmenu').open) calcLoad(); });
-  setInterval(() => { if ($('calcmenu').open) calcUpd(); }, 1000);
+  setInterval(() => { if (!$('pgCalc').hidden) calcUpd(); }, 1000);
   function styleMenu() {
     const box = $('stlist'); box.textContent = '';
     const show = (r, v) => r[5] === 'a' ? Math.round(v * 100) + ' %' : r[5] === 'x' ? '× ' + v.toFixed(1) : v.toFixed(1) + ' px';
@@ -1148,5 +1147,5 @@
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. in einer Vorschau nicht erlaubt */ });
-  window.__chart = { S, view, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; } };
+  window.__chart = { S, view, fmt, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; } };
 })();

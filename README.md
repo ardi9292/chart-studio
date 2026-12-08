@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.14.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.15.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -41,8 +41,13 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 Schlüssel werden **nur im Browser** gespeichert (`localStorage`), nie in diesem Repository. `.gitignore` sperrt
 übliche Dateien mit Zugangsdaten zusätzlich aus.
 
+## Bitcoin-ETF-Flows
+Farside Investors schützt seine Seite gegen automatisches Abholen (geprüft am 08.12.2026: Antwort 403 mit Bot-Schutz). Die App holt die
+Zahlen deshalb nicht selbst: Auf der Seite «Bitcoin-ETF-Flows» fügt man die bei Farside kopierte Tabelle ein. Die Tage bleiben im Browser
+gespeichert. Der Bitcoin-Kurs in der Grafik kommt von Binance.
+
 ## Stand der Prüfung
-- Mit Demo-Daten im Browser-Test (Playwright): Zeichnen, Tabs, Indikatoren, Speichern, Menü «Darstellung».
+- Mit Demo-Daten im Browser-Test (Playwright): Zeichnen, Tabs, Indikatoren, Speichern, Menü «Darstellung», Seitenleiste, Rechner. ETF-Seite mit einer synthetischen Tabelle im Farside-Format (nicht mit einer echten Kopie von Farside).
 - Mit echten Daten (08.12.2026): Binance-Kurse inkl. Nachladen älterer Kerzen und Abfrage alle 10 s, Tages-EMA, Fear & Greed,
   Twelve Data (Apple mit dem öffentlichen Probe-Schlüssel).
 - **Nicht geprüft:** Binance-Live-Strom (WebSocket; in der Entwicklungsumgebung gesperrt), Twelve Data mit eigenem Schlüssel
@@ -54,6 +59,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.15.0 | Seitenleiste mit eigenen Seiten: Chart, Fear & Greed (Verlauf 90 Tage), Bitcoin-ETF-Flows (Farside-Tabelle einfügen), Rechner |
 | 0.14.0 | Rechner: Menge und Kaufpreis eingeben, Gewinn/Verlust in Betrag und Prozent zum aktuellen Kurs oder Zielpreis |
 | 0.13.1 | Fehler in 0.13.0 behoben: Zonen wurden nicht angezeigt |
 | 0.13.0 | Vorschläge für Unterstützungs- und Widerstandszonen (mehrfach berührte Wendepunkte, Preise mit viel Volumen), ein- und ausschaltbar |

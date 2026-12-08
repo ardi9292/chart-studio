@@ -15,8 +15,18 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<nav id="side" class="side" aria-label="Bereiche">
+  <div class="brand"><span class="logo" aria-hidden="true">₿</span><b>Chart Studio</b></div>
+  <button data-pg="chart"><i>▥</i><span>Chart</span></button>
+  <div class="sh">Werkzeuge</div>
+  <button data-pg="fng"><i>◐</i><span>Fear &amp; Greed</span></button>
+  <button data-pg="etf"><i>▮</i><span>Bitcoin-ETF-Flows</span></button>
+  <button data-pg="calc"><i>∑</i><span>Rechner</span></button>
+  <div class="grow"></div>
+  <button id="sideSet"><i>⚙</i><span>Einstellungen</span></button>
+</nav>
+<div id="pgChart" class="chartpg">
 <header class="bar">
-  <div class="logo" aria-hidden="true">₿</div>
   <select id="sym" class="symsel" aria-label="Markt"></select><span id="ver" class="ver"></span>
   <nav id="tfs" class="tfs" aria-label="Zeiteinheit">
     <button data-tf="15m">15m</button>
@@ -41,15 +51,6 @@
   <details id="stmenu" class="menu"><summary>Darstellung ▾</summary><div class="pop">
     <div id="stlist"></div>
     <button id="stReset" class="tb">Auf Vorgabe zurücksetzen</button>
-  </div></details>
-  <details id="calcmenu" class="menu"><summary>Rechner ▾</summary><div class="pop">
-    <div id="cnow" class="mh"></div>
-    <label class="cf">Menge (z. B. 2 Bitcoin)<input id="cq" type="number" min="0" step="any" inputmode="decimal"></label>
-    <label class="cf">Kaufpreis je Stück<input id="cb" type="number" min="0" step="any" inputmode="decimal"></label>
-    <button id="cnowBtn" class="tb">Aktuellen Kurs als Kaufpreis</button>
-    <label class="cf">Zielpreis (leer = aktueller Kurs)<input id="ct" type="number" min="0" step="any" inputmode="decimal"></label>
-    <div id="cout" class="cout" aria-live="polite"></div>
-    <div class="mh">Ohne Gebühren und Steuern. Die Eingaben werden je Markt auf diesem Gerät gespeichert.</div>
   </div></details>
   <button id="cleanBtn" class="tb" title="Alle Indikatoren aus- und wieder einblenden">Nur Chart</button>
   <div class="grow"></div>
@@ -99,6 +100,48 @@
     <div id="aiOut" class="aiout" aria-live="polite"></div>
   </aside>
 </main>
+<footer id="legend" class="legend"></footer>
+</div>
+<section id="pgFng" class="pg" hidden>
+  <h1>Fear &amp; Greed Index</h1>
+  <p class="sub">Stimmung am Krypto-Markt, 0 = extreme Angst, 100 = extreme Gier. Quelle: alternative.me, einmal täglich neu.</p>
+  <div class="cards"><div class="card"><div class="k">Heute</div><div id="fgNow" class="big">–</div><div id="fgCls" class="k"></div></div>
+    <div class="card"><div class="k">Gestern</div><div id="fg1" class="mid">–</div></div>
+    <div class="card"><div class="k">Vor 7 Tagen</div><div id="fg7" class="mid">–</div></div>
+    <div class="card"><div class="k">Vor 30 Tagen</div><div id="fg30" class="mid">–</div></div></div>
+  <div class="card"><div class="k">Verlauf der letzten 90 Tage</div><canvas id="fgCv" class="pc"></canvas></div>
+</section>
+<section id="pgEtf" class="pg" hidden>
+  <h1>Bitcoin-ETF-Flows</h1>
+  <p class="sub">Tägliche Netto-Zu- und Abflüsse der US-Spot-Bitcoin-ETFs in US-Dollar. Quelle: Farside Investors, von Hand eingelesen. <span id="etfAt"></span></p>
+  <div id="etfRange" class="seg"><button data-n="1">Letzter Tag</button><button data-n="7">7 Tage</button><button data-n="30">30 Tage</button><button data-n="90">90 Tage</button><button data-n="0">Alles</button></div>
+  <div class="card"><div id="etfLbl" class="k">Netto-Flow</div><div id="etfSum" class="big">–</div></div>
+  <div class="card"><div class="k">Netto-Flow je Tag (Balken, links) und Bitcoin-Kurs (Linie, rechts)</div><canvas id="etfCv" class="pc"></canvas></div>
+  <div class="card"><div class="k">Jahre im Überblick</div><table id="etfYears" class="tbl"></table></div>
+  <div class="card"><div id="etfDayLbl" class="k">Letzter Tag nach Fonds</div><table id="etfFunds" class="tbl"></table></div>
+  <div class="card">
+    <div class="k">Daten einlesen</div>
+    <ol class="steps"><li><a href="https://farside.co.uk/btc/" target="_blank" rel="noopener">Farside-Tabelle öffnen</a> (neues Fenster).</li>
+      <li>Dort alles markieren und kopieren (Mac: Cmd + A, dann Cmd + C).</li>
+      <li>Hier ins Feld einfügen (Cmd + V) und «Einlesen» drücken.</li></ol>
+    <textarea id="etfIn" rows="4" placeholder="Kopierte Farside-Tabelle hier einfügen"></textarea>
+    <div class="row"><button id="etfRead" class="tb on">Einlesen</button><button id="etfClear" class="tb">Gespeicherte Daten löschen</button><span id="etfMsg" class="k" aria-live="polite"></span></div>
+    <p class="k">Farside lässt kein automatisches Abholen zu. Die eingelesenen Tage bleiben auf diesem Gerät gespeichert; neue Tage kommen beim nächsten Einlesen dazu.</p>
+  </div>
+</section>
+<section id="pgCalc" class="pg" hidden>
+  <h1>Rechner</h1>
+  <p class="sub">Was ist aus einem Kauf geworden? Menge und Kaufpreis eingeben. Gerechnet wird mit dem Markt, der im Chart gewählt ist.</p>
+  <div class="card calc">
+    <div id="cnow" class="k"></div>
+    <label class="cf">Menge (z. B. 2 Bitcoin)<input id="cq" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label class="cf">Kaufpreis je Stück<input id="cb" type="number" min="0" step="any" inputmode="decimal"></label>
+    <button id="cnowBtn" class="tb">Aktuellen Kurs als Kaufpreis</button>
+    <label class="cf">Zielpreis (leer = aktueller Kurs)<input id="ct" type="number" min="0" step="any" inputmode="decimal"></label>
+    <div id="cout" class="cout" aria-live="polite"></div>
+    <p class="k">Ohne Gebühren und Steuern. Die Eingaben werden je Markt auf diesem Gerät gespeichert.</p>
+  </div>
+</section>
 <dialog id="settings" class="dlg">
   <form id="setForm">
     <h2>Einstellungen</h2>
@@ -108,7 +151,7 @@
     <div class="row"><button type="button" id="setCancel" class="tb">Abbrechen</button><button type="submit" class="tb on">Speichern</button></div>
   </form>
 </dialog>
-<footer id="legend" class="legend"></footer>
 <script src="app.js"></script>
+<script src="pages.js"></script>
 </body>
 </html>
