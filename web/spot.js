@@ -4,7 +4,7 @@
   const C = window.__chart, $ = (id) => document.getElementById(id), DAY = 864e5, FONT = 'Inter,"Segoe UI",sans-serif';
   const pct = (p) => (p > 0 ? '+' : '') + p.toFixed(1) + ' %';
   const HOR = 365, STEP = 5;
-  let sym = 'BTCUSDT', rng = 0, D = null, busy = false, fgAll = null, basis = 'w'; const cache = {}, raw = {};
+  let sym = 'BTCUSDT', rng = 0, D = null, busy = false, fgAll = null, fgAt = 0, basis = 'w'; const cache = {}, raw = {};
 
   async function days(s) { // alle Tageskerzen, in Seiten zu 1000 rückwärts
     let out = [], end = 0, err;
@@ -24,13 +24,14 @@
   async function load() {
     if (busy) return;
     const key = sym + basis;
-    if (!cache[key]) {
-      busy = true; $('spMsg').textContent = 'Kurse werden geladen …';
+    if (fgAll && Date.now() - fgAt > 18e5) fgAll = null; // Fear & Greed alle 30 Minuten neu
+    if (!cache[key] || Date.now() - cache[key].at > 3e5) { // Kurse alle 5 Minuten neu
+      busy = true; if (!cache[key]) $('spMsg').textContent = 'Kurse werden geladen …';
       try {
-        const a = raw[sym] || (raw[sym] = C.demo ? demoDays() : await days(sym));
-        if (!fgAll) { fgAll = {}; if (!C.demo) try { const j = await (await fetch('https://api.alternative.me/fng/?limit=0')).json(); for (const d of j.data) fgAll[Math.floor(+d.timestamp / 86400)] = +d.value; } catch (e) { fgAll = null; } else a.forEach((k, i) => { fgAll[Math.floor(k.t / DAY)] = Math.round(50 + 42 * Math.sin(i / 60)); }); }
-        cache[key] = calc(a.map((d) => ({ t: d.t, c: d.c, h: d.h, l: d.l })), fgAll || {}, basis); if (!fgAll) cache[key].nofg = true;
-      } catch (e) { $('spMsg').textContent = 'Kurse nicht erreichbar.'; busy = false; return; }
+        const a = (raw[sym] && Date.now() - raw[sym].at < 3e5 ? raw[sym] : (raw[sym] = { at: Date.now(), a: C.demo ? demoDays() : await days(sym) })).a;
+        if (!fgAll) { fgAll = {}; fgAt = Date.now(); if (!C.demo) try { const j = await (await fetch('https://api.alternative.me/fng/?limit=0')).json(); for (const d of j.data) fgAll[Math.floor(+d.timestamp / 86400)] = +d.value; } catch (e) { fgAll = null; } else a.forEach((k, i) => { fgAll[Math.floor(k.t / DAY)] = Math.round(50 + 42 * Math.sin(i / 60)); }); }
+        cache[key] = calc(a.map((d) => ({ t: d.t, c: d.c, h: d.h, l: d.l })), fgAll || {}, basis); if (!fgAll) cache[key].nofg = true; cache[key].at = Date.now();
+      } catch (e) { busy = false; if (!cache[key]) { $('spMsg').textContent = 'Kurse nicht erreichbar.'; return; } }
       busy = false;
     }
     D = cache[key]; draw();

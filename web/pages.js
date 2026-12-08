@@ -10,10 +10,15 @@
     if (!PG[pg]) pg = 'chart';
     for (const k in PG) $(PG[k]).hidden = k !== pg;
     document.querySelectorAll('#side [data-pg]').forEach((b) => b.classList.toggle('on', b.dataset.pg === pg));
-    C.S.page = pg; C.save();
+    C.S.page = pg; C.save(); refresh(pg);
+  }
+  function refresh(pg) {
     if (pg === 'spot') window.__spot.show(); else if (pg === 'map') window.__map.show(); else if (pg === 'rainbow') window.__extra.rainbow(); else if (pg === 'alt') window.__extra.alt(); else if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') C.calcLoad();
   }
   document.querySelectorAll('#side [data-pg]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pg)));
+  // offene Seite alle 5 Minuten und beim Zurückkehren in die App auffrischen (der Chart selbst läuft ohnehin live)
+  const again = () => { if (!document.hidden && C.S.page && C.S.page !== 'chart' && C.S.page !== 'calc') refresh(C.S.page); };
+  setInterval(again, 3e5); document.addEventListener('visibilitychange', again);
   $('sideSet').addEventListener('click', () => $('setBtn').click());
   const sideMin = () => { $('side').classList.toggle('min', !!C.S.sideMin); $('sideMin').textContent = C.S.sideMin ? '»' : '«'; };
   $('sideMin').addEventListener('click', () => { C.S.sideMin = !C.S.sideMin; C.save(); sideMin(); });
@@ -30,7 +35,7 @@
   const day = (t) => { const d = new Date(t); return String(d.getUTCDate()).padStart(2, '0') + '.' + String(d.getUTCMonth() + 1).padStart(2, '0') + '.'; };
 
   // ---------- Fear & Greed ----------
-  let fg = null;
+  let fg = null, fgAt = 0;
   const fgCol = (v) => v < 25 ? '#f0525a' : v < 45 ? '#f59e42' : v <= 55 ? '#e8eaec' : v <= 75 ? '#86d98a' : '#22c55e';
   // Tacho: Halbkreis von 0 (links, extreme Angst) bis 100 (rechts, extreme Gier) mit Zeiger
   function gauge(e) {
@@ -48,11 +53,11 @@
     x.fillStyle = fgCol(e.v); x.font = '700 30px Inter,"Segoe UI",sans-serif'; x.fillText(e.v + ' · ' + (FNG[e.c] || e.c), cx, h - 16);
   }
   async function loadFng() {
-    if (!fg) {
+    if (!fg || Date.now() - fgAt > 18e5) { // alle 30 Minuten neu
       try {
         if (C.demo) throw new Error('demo');
         const r = await fetch('https://api.alternative.me/fng/?limit=90');
-        fg = (await r.json()).data.map((d) => ({ v: +d.value, c: d.value_classification, t: +d.timestamp * 1000 }));
+        fg = (await r.json()).data.map((d) => ({ v: +d.value, c: d.value_classification, t: +d.timestamp * 1000 })); fgAt = Date.now();
       } catch (e) { $('fgCls').textContent = C.demo ? 'Im Demo-Betrieb nicht abgefragt.' : 'Index nicht erreichbar.'; return; }
     }
     const set = (id, i) => { const e = fg[i]; if (!e) return; $(id).textContent = e.v + (id === 'fgNow' ? '' : ' · ' + (FNG[e.c] || e.c)); $(id).style.color = fgCol(e.v); };

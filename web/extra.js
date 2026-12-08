@@ -30,8 +30,8 @@
   let rb = null, rbV = null, rbM = null, rbG = null, rbDrag = null;
   function demoWeeks() { const a = []; for (let i = 0; i < 480; i++) { const t = Date.UTC(2017, 7, 14) + i * 7 * DAY, d = (t - GEN) / DAY; a.push({ t, c: Math.pow(10, 5.6 * Math.log10(d) - 16.6 + 0.35 * Math.sin(i / 33)) }); } return a; }
   async function loadRainbow() {
-    if (!rb) {
-      $('rbMsg').textContent = 'Kurse werden geladen …';
+    if (!rb || Date.now() - rb.at > 3e5) { // Kurse alle 5 Minuten neu
+      if (!rb) $('rbMsg').textContent = 'Kurse werden geladen …';
       try {
         const a = C.demo ? demoWeeks() : await klines('BTCUSDT', '1w', 1000);
         // Gerade durch log10(Kurs) über ln(Tage seit dem ersten Bitcoin-Block), kleinste Quadrate
@@ -39,9 +39,9 @@
         for (const k of a) { const x = X(k.t), y = Math.log10(k.c); sx += x; sy += y; sxx += x * x; sxy += x * y; }
         const m = (n * sxy - sx * sy) / (n * sxx - sx * sx), b = (sy - m * sx) / n;
         let lo = Infinity, hi = -Infinity; for (const k of a) { const r = Math.log10(k.c) - (m * X(k.t) + b); lo = Math.min(lo, r); hi = Math.max(hi, r); }
-        rb = { a, fit: (t) => m * X(t) + b, lo, hi, step: (hi - lo) / BANDS.length };
+        rb = { at: Date.now(), a, fit: (t) => m * X(t) + b, lo, hi, step: (hi - lo) / BANDS.length };
         $('rbMsg').textContent = C.demo ? 'Demo-Daten, keine echten Kurse' : 'Wochenkurse von Binance seit ' + new Date(a[0].t).getUTCFullYear() + ', Stand ' + new Date().toLocaleDateString('de-CH');
-      } catch (e) { $('rbMsg').textContent = 'Kurse nicht erreichbar.'; return; }
+      } catch (e) { if (!rb) { $('rbMsg').textContent = 'Kurse nicht erreichbar.'; return; } }
     }
     drawRainbow();
   }
