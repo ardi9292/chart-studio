@@ -1,0 +1,6 @@
+{
+  // Veröffentlichung bei Cloudflare: der Ordner web wird unverändert ausgeliefert, kein Build-Schritt.
+  "name": "chart-studio",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./web" }
+}
