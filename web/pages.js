@@ -13,11 +13,11 @@
     C.S.page = pg; C.save(); refresh(pg);
   }
   function refresh(pg) {
-    if (pg === 'spot') window.__spot.show(); else if (pg === 'map') window.__map.show(); else if (pg === 'rainbow') window.__extra.rainbow(); else if (pg === 'alt') window.__extra.alt(); else if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') C.calcLoad();
+    if (pg === 'spot') window.__spot.show(); else if (pg === 'map') window.__map.show(); else if (pg === 'rainbow') window.__extra.rainbow(); else if (pg === 'alt') window.__extra.alt(); else if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') { C.calcLoad(); window.__dca.show(); }
   }
   document.querySelectorAll('#side [data-pg]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pg)));
   // offene Seite alle 5 Minuten und beim Zurückkehren in die App auffrischen (der Chart selbst läuft ohnehin live)
-  const again = () => { if (!document.hidden && C.S.page && C.S.page !== 'chart' && C.S.page !== 'calc') refresh(C.S.page); };
+  const again = () => { if (!document.hidden && C.S.page && C.S.page !== 'chart') refresh(C.S.page); };
   setInterval(again, 3e5); document.addEventListener('visibilitychange', again);
   $('sideSet').addEventListener('click', () => $('setBtn').click());
   const sideMin = () => { $('side').classList.toggle('min', !!C.S.sideMin); $('sideMin').textContent = C.S.sideMin ? '»' : '«'; };

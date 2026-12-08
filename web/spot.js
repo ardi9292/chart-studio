@@ -21,20 +21,24 @@
     return out;
   }
   function demoDays() { const a = []; let p = 4000; for (let i = 0; i < 3300; i++) { p *= 1 + 0.0009 + 0.03 * Math.sin(i / 9) * Math.cos(i / 23) + 0.004 * Math.sin(i / 210); a.push({ t: Date.UTC(2017, 7, 17) + i * DAY, c: p, h: p * 1.01, l: p * 0.99 }); } return a; }
-  async function load() {
-    if (busy) return;
-    const key = sym + basis;
+  // Kurse und Zonen eines Marktes holen (mit Zwischenspeicher); wird auch vom Sparplan-Rechner benutzt
+  async function getData(s, bs) {
+    const key = s + bs;
     if (fgAll && Date.now() - fgAt > 18e5) fgAll = null; // Fear & Greed alle 30 Minuten neu
     if (!cache[key] || Date.now() - cache[key].at > 3e5) { // Kurse alle 5 Minuten neu
-      busy = true; if (!cache[key]) $('spMsg').textContent = 'Kurse werden geladen …';
       try {
-        const a = (raw[sym] && Date.now() - raw[sym].at < 3e5 ? raw[sym] : (raw[sym] = { at: Date.now(), a: C.demo ? demoDays() : await days(sym) })).a;
+        const a = (raw[s] && Date.now() - raw[s].at < 3e5 ? raw[s] : (raw[s] = { at: Date.now(), a: C.demo ? demoDays() : await days(s) })).a;
         if (!fgAll) { fgAll = {}; fgAt = Date.now(); if (!C.demo) try { const j = await (await fetch('https://api.alternative.me/fng/?limit=0')).json(); for (const d of j.data) fgAll[Math.floor(+d.timestamp / 86400)] = +d.value; } catch (e) { fgAll = null; } else a.forEach((k, i) => { fgAll[Math.floor(k.t / DAY)] = Math.round(50 + 42 * Math.sin(i / 60)); }); }
-        cache[key] = calc(a.map((d) => ({ t: d.t, c: d.c, h: d.h, l: d.l })), fgAll || {}, basis); if (!fgAll) cache[key].nofg = true; cache[key].at = Date.now();
-      } catch (e) { busy = false; if (!cache[key]) { $('spMsg').textContent = 'Kurse nicht erreichbar.'; return; } }
-      busy = false;
+        cache[key] = calc(a.map((d) => ({ t: d.t, c: d.c, h: d.h, l: d.l })), fgAll || {}, bs); if (!fgAll) cache[key].nofg = true; cache[key].at = Date.now();
+      } catch (e) { if (!cache[key]) throw e; }
     }
-    D = cache[key]; draw();
+    return cache[key];
+  }
+  async function load() {
+    if (busy) return;
+    busy = true; if (!cache[sym + basis]) $('spMsg').textContent = 'Kurse werden geladen …';
+    try { D = await getData(sym, basis); } catch (e) { $('spMsg').textContent = 'Kurse nicht erreichbar.'; busy = false; return; }
+    busy = false; draw();
   }
   function calc(a, fg, bs) {
     const n = a.length, wk = bs === 'w', P = wk ? 7 : 1, k = 2 / 201, far = wk ? 1.6 : 1.3;
@@ -126,5 +130,5 @@
   document.querySelectorAll('#spBasis button').forEach((b) => b.addEventListener('click', () => { basis = b.dataset.b; load(); }));
   document.querySelectorAll('#spRng button').forEach((b) => b.addEventListener('click', () => { rng = +b.dataset.y; draw(); }));
   window.addEventListener('resize', draw);
-  window.__spot = { show: load, calc };
+  window.__spot = { show: load, calc, data: getData };
 })();

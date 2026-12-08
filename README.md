@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.26.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.27.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -32,6 +32,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 - Spot-Trading (Seitenleiste): Kauf- und Verkaufszonen für Bitcoin, Ethereum und Solana aus drei Merkmalen (Kurs unter bzw. weit über der EMA 200, Fear & Greed extrem, RSI überverkauft bzw. überkauft; Zone ab zwei von drei), auf Wochen- oder Tagesbasis; Verlauf seit 2017, Rückblick-Tabelle und Fächer, wie es nach früheren Tagen in derselben Zone weiterging.
 - Rainbow-Chart (Seitenleiste): Bitcoin-Wochenkurse auf logarithmischer Skala mit neun Farbbändern um eine Trendlinie; eigene Berechnung aus Binance-Kursen seit 2017.
 - Altcoin-Season-Index (Seitenleiste): Anteil der 50 grössten Coins, die in 90 oder 30 Tagen besser liefen als Bitcoin, als Tacho und Balkenliste; eigene Berechnung (Coin-Liste von CoinGecko, Kurse von Binance, eine Stunde zwischengespeichert).
+- Rechner mit Sparplan (DCA): Rückrechnung regelmässiger Käufe (Betrag, täglich bis monatlich, Start/Ende, Gebühr) für Bitcoin, Ethereum, Solana; Strategien «in Kaufzonen doppelt/dreifach», «nur in Kaufzonen», «in Verkaufszonen aussetzen»; Vergleich mit Einmalkauf und gleichmässigem Plan, Chart, Wert bei einem Zielkurs.
 - Assistent: regelbasierte Bewertung eingezeichneter Trades (keine KI, keine Kosten).
 
 ## Datenquellen und Schlüssel
@@ -78,6 +79,7 @@ Die API-Schlüssel (Twelve Data, SoSoValue) werden **nicht** hochgeladen; sie bl
 - Heatmap (0.20.0): Krypto mit echten Daten von CoinGecko geprüft; Aktien nur mit nachgestellten Antworten im Format von Twelve Data (echtes Format an Apple mit dem Probe-Schlüssel abgelesen).
 - Rainbow-Chart und Altcoin-Season-Index (0.22.0): mit echten Kursen geprüft (08.12.2026). Die Werte sind nicht mit den Seiten anderer Anbieter abgeglichen.
 - Spot-Trading (0.23.0): mit echten Kursen geprüft; Wochen-RSI stimmt mit dem Wochenchart der App überein (28.2 am 08.12.2026), Wochen-EMA 200 weicht rund 0.3 % ab. Die Schwellen (30/70, 25/75, 60 % bzw. 30 % über der EMA) sind eigene Festlegungen.
+- Sparplan-Rechner (0.27.0): mit echten Kursen geprüft und ein Beispiel von Hand nachgerechnet (209 Wochenkäufe zu 100 USD: gleiche Werte).
 - **Nicht geprüft:** Binance-Live-Strom (WebSocket; in der Entwicklungsumgebung gesperrt), Twelve Data mit eigenem Schlüssel
   für die anderen Titel, Installation als App und Bedienung auf einem echten Mac, Windows-PC und Handy
   (nur im nachgestellten Handy-Browser geprüft: App-Dateien laden, Zoom mit zwei Fingern), Start ohne Netz.
@@ -87,6 +89,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.27.0 | Rechner: Sparplan (DCA) mit Strategien, Vergleichen, Chart und Zielkurs |
 | 0.26.0 | Seiten frischen sich selbst auf: offene Seite alle 5 Minuten und beim Zurückkehren in die App (Spot-Trading, Rainbow, Heatmap, Fear & Greed, Altcoin-Season, ETF) |
 | 0.25.0 | Altcoin-Season-Index: Verlauf über die Jahre; Rainbow-Chart verschieben und zoomen, Fadenkreuz mit den Preisen aller Bänder |
 | 0.24.0 | Spot-Trading: Kauf- und Verkaufszonen als Rechtecke (Zeitraum × Tief bis Hoch) mit Preisangabe |

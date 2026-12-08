@@ -192,6 +192,22 @@
     <div id="cout" class="cout" aria-live="polite"></div>
     <p class="k">Ohne Gebühren und Steuern. Die Eingaben werden je Markt auf diesem Gerät gespeichert.</p>
   </div>
+  <h2>Sparplan (DCA)</h2>
+  <p class="sub">Was wäre aus regelmässigen Käufen geworden? Rückrechnung mit echten Tageskursen, auf Wunsch mit mehr Käufen in Kaufzonen. Keine Anlageberatung. <span id="dMsg"></span></p>
+  <div class="card dca">
+    <label>Markt<select id="dSym"><option value="BTCUSDT">Bitcoin</option><option value="ETHUSDT">Ethereum</option><option value="SOLUSDT">Solana</option></select></label>
+    <label>Betrag je Kauf (USD)<input id="dAmt" type="number" min="1" step="any" inputmode="decimal"></label>
+    <label>Rhythmus<select id="dInt"><option value="1">täglich</option><option value="7">wöchentlich</option><option value="14">alle 2 Wochen</option><option value="0">monatlich</option></select></label>
+    <label>Start<input id="dFrom" type="date"></label>
+    <label>Ende (leer = heute)<input id="dTo" type="date"></label>
+    <label>Gebühr je Kauf (%)<input id="dFee" type="number" min="0" max="10" step="0.05" inputmode="decimal"></label>
+    <label class="wide">Strategie<select id="dStr"><option value="same">Immer gleich viel kaufen</option><option value="x2">In Kaufzonen doppelt kaufen</option><option value="x3">In Kaufzonen dreifach kaufen</option><option value="only">Nur in Kaufzonen kaufen</option><option value="pause">In Verkaufszonen aussetzen</option></select></label>
+  </div>
+  <div id="dOut" class="cards"></div>
+  <div class="card"><canvas id="dCv" class="pc tall"></canvas>
+    <div class="lgd"><span><i style="background:#4fb7dd"></i>Wert des Sparplans</span><span><i style="background:#9aa7bd"></i>Eingezahlt</span><span><i style="background:#f5a742"></i>Alles am Starttag gekauft</span><span><i style="background:#fff"></i>Kurs</span><span><i style="background:#f6d743"></i>Durchschnittspreis</span><span><i style="background:#22c55e"></i>Käufe und Kaufzonen</span></div></div>
+  <div class="card dca"><label class="wide">Was wäre der Bestand wert bei einem Kurs von (USD)<input id="dTgt" type="number" min="0" step="any" inputmode="decimal"></label><p id="dTgtOut" class="wide" aria-live="polite"></p></div>
+  <p class="k">Die Kaufzonen werden an jedem Tag nur mit den bis dahin bekannten Kursen bestimmt, also ohne Wissen aus der Zukunft. Ohne Steuern. Vergangene Ergebnisse sagen nichts Sicheres über die Zukunft.</p>
 </section>
 <dialog id="settings" class="dlg">
   <form id="setForm">
@@ -206,6 +222,7 @@
 <script src="map.js"></script>
 <script src="extra.js"></script>
 <script src="spot.js"></script>
+<script src="dca.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>
