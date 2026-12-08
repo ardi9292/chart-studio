@@ -151,3 +151,13 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
   .chartpg,.pg{min-height:0}
   .pg{padding:18px 14px 40px}.pg h1{font-size:24px}.card .big{font-size:32px}.pc{height:260px}
 }
+.side .sync{color:#6f7f99;font-size:11px;padding:6px 10px;line-height:1.4}
+.side .sync.ok{color:#86d98a}
+@media (max-width:900px){.side .sync{display:none}}
+.side .brand b{flex:1}
+#sideMin{width:26px;height:26px;padding:0;justify-content:center;color:#6f7f99;font-size:15px}
+.side.min{width:50px;padding:10px 6px}
+.side.min .brand{flex-direction:column;gap:6px;padding:2px 0 8px}
+.side.min .brand b,.side.min .sh,.side.min button span,.side.min .sync{display:none}
+.side.min button{justify-content:center;padding:0}
+@media (max-width:900px){#sideMin{display:none}}

@@ -1,8 +1,11 @@
 {
   // Veröffentlichung bei Cloudflare: der Ordner web wird unverändert ausgeliefert, kein Build-Schritt.
-  // worker.js beantwortet nur /api/* (Durchleitung zu SoSoValue für die ETF-Flows).
+  // worker.js beantwortet nur /api/* (Durchleitung zu SoSoValue, Speicher für den angemeldeten Nutzer).
+  // Keine Zugangsdaten in dieser Datei: ACCESS_TEAM wird bei Cloudflare als Secret gesetzt.
   "name": "chart-studio",
   "compatibility_date": "2026-12-01",
   "main": "worker.js",
-  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
+  "assets": { "directory": "./web", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Speicher (Cloudflare KV). Ohne Kennung: Cloudflare legt ihn beim Veröffentlichen selbst an.
+  "kv_namespaces": [{ "binding": "STATE" }]
 }

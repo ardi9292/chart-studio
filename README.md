@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.17.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.18.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -50,11 +50,26 @@ Schlüssel werden **nur im Browser** gespeichert (`localStorage`), nie in diesem
   Abholen (08.12.2026: Antwort 403 mit Bot-Schutz).
 - Geprüft nur mit nachgestellten Antworten; ein echter Abruf mit Schlüssel steht aus.
 
+## Login und Speichern im Konto
+Ohne Einrichtung bleibt alles (Tabs, Zeichnungen, Einstellungen) im Browser des jeweiligen Geräts, und die Seite ist für jeden mit dem Link offen.
+So wird sie geschützt und speichert im eigenen Cloudflare-Konto:
+1. Cloudflare → Workers & Pages → `chart-studio` → **Access** → «Protect this Worker behind Access» → «All traffic» → Regel wählen (nur die eigene E-Mail) → Apply.
+   Der Login läuft bei Cloudflare; in diesem Repository und in der App liegen **keine Passwörter**.
+2. Cloudflare → `chart-studio` → Settings → Variables and Secrets → Secret `ACCESS_TEAM` = Team-Name (der Teil vor `.cloudflareaccess.com`).
+3. Die Seitenleiste zeigt danach «Angemeldet als … · Speicher im Konto».
+
+Technik: `worker.js` prüft bei jedem Zugriff auf `/api/…` die von Cloudflare signierte Anmeldung (Unterschrift, Aussteller, Ablauf).
+Der Stand liegt als Text in Cloudflare KV (`STATE`, Schlüssel je E-Mail) – es gibt keine SQL-Datenbank, also auch keine SQL-Injection.
+Die API-Schlüssel (Twelve Data, Anthropic, SoSoValue) werden **nicht** hochgeladen; sie bleiben im Browser des Geräts.
+
 ## Stand der Prüfung
 - Mit Demo-Daten im Browser-Test (Playwright): Zeichnen, Tabs, Indikatoren, Speichern, Menü «Darstellung», Seitenleiste, Rechner. ETF-Seite mit einer synthetischen Tabelle im Farside-Format (nicht mit einer echten Kopie von Farside).
 - Mit echten Daten (08.12.2026): Binance-Kurse inkl. Nachladen älterer Kerzen und Abfrage alle 10 s, Tages-EMA, Fear & Greed,
   Twelve Data (Apple mit dem öffentlichen Probe-Schlüssel).
 - Funding Rate und Open Interest: nur mit nachgestellten Antworten geprüft – Binance Futures sperrt den Standort der Entwicklungsumgebung (451).
+- Login und Speicher (0.18.0): `worker.js` mit selbst erzeugten Schlüsseln geprüft (gültige Anmeldung angenommen; abgelaufen, gefälscht, verändert, fremder Aussteller abgelehnt;
+  Speicher-Zugriffe ohne Anmeldung abgelehnt), Abgleich im Browser mit nachgestellten Antworten, `wrangler deploy --dry-run`.
+  **Nicht geprüft:** echter Cloudflare-Login und das automatische Anlegen des KV-Speichers beim Veröffentlichen.
 - **Nicht geprüft:** Binance-Live-Strom (WebSocket; in der Entwicklungsumgebung gesperrt), Twelve Data mit eigenem Schlüssel
   für die anderen Titel, KI-Anfrage (kein Schlüssel), Installation als App und Bedienung auf einem echten Mac, Windows-PC und Handy
   (nur im nachgestellten Handy-Browser geprüft: App-Dateien laden, Zoom mit zwei Fingern), Start ohne Netz.
@@ -64,6 +79,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.18.0 | 6-Stunden- und 12-Stunden-Chart, Seitenleiste ein- und ausklappbar, Login-Prüfung und Speichern im eigenen Cloudflare-Konto (nach Einrichtung von Access) |
 | 0.17.0 | Bitcoin-ETF-Flows automatisch von SoSoValue (eigener Schlüssel unter ⚙), Durchleitung über Cloudflare (`worker.js`) |
 | 0.16.0 | Funding Rate und Open Interest als Felder unter dem Chart (Binance Futures, nur Krypto) |
 | 0.15.0 | Seitenleiste mit eigenen Seiten: Chart, Fear & Greed (Verlauf 90 Tage), Bitcoin-ETF-Flows (Farside-Tabelle einfügen), Rechner |

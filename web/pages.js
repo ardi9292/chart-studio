@@ -15,6 +15,9 @@
   }
   document.querySelectorAll('#side [data-pg]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pg)));
   $('sideSet').addEventListener('click', () => $('setBtn').click());
+  const sideMin = () => { $('side').classList.toggle('min', !!C.S.sideMin); $('sideMin').textContent = C.S.sideMin ? '»' : '«'; };
+  $('sideMin').addEventListener('click', () => { C.S.sideMin = !C.S.sideMin; C.save(); sideMin(); });
+  sideMin();
 
   // ---------- gemeinsame Zeichenhilfe ----------
   function prep(cv) {
@@ -146,7 +149,7 @@
       const by = {}; etf.rows.forEach((x) => { by[x.d] = x; }); let neu = 0;
       src.forEach((x) => { if (!by[x.d]) { by[x.d] = { d: x.d, t: Math.round(x.v / unit * 10) / 10 }; neu++; } }); // von Hand eingelesene Tage (mit Fonds) bleiben
       etf.rows = Object.keys(by).sort().map((d) => by[d]); etf.at = Date.now();
-      try { localStorage.setItem(EKEY, JSON.stringify(etf)); } catch (e) { /* voll oder gesperrt */ }
+      try { localStorage.setItem(EKEY, JSON.stringify(etf)); window.dispatchEvent(new Event('chartstudio-etf')); } catch (e) { /* voll oder gesperrt */ }
       msg.textContent = src.length + ' Tage geladen, ' + neu + ' neu.'; drawEtf();
     } catch (e) { msg.textContent = 'Nicht geladen: ' + (e.message === 'Failed to fetch' || e.name === 'TypeError' ? 'SoSoValue nicht erreichbar' : e.message) + '.'; }
     sosoBusy = false;
@@ -159,7 +162,7 @@
     if (!p.rows.length) { $('etfMsg').textContent = 'Keine Tageszeilen gefunden. Bitte die ganze Tabelle von Farside kopieren (Zeilen wie «04 Dec 2026 …»).'; return; }
     const by = {}; etf.rows.forEach((r) => { by[r.d] = r; }); const before = Object.keys(by).length; p.rows.forEach((r) => { by[r.d] = r; });
     etf.rows = Object.keys(by).sort().map((d) => by[d]); if (p.funds.length) etf.funds = p.funds;
-    try { localStorage.setItem(EKEY, JSON.stringify(etf)); } catch (e) { /* voll oder gesperrt */ }
+    try { localStorage.setItem(EKEY, JSON.stringify(etf)); window.dispatchEvent(new Event('chartstudio-etf')); } catch (e) { /* voll oder gesperrt */ }
     $('etfMsg').textContent = p.rows.length + ' Tage gelesen, ' + (etf.rows.length - before) + ' neu.'; $('etfIn').value = ''; drawEtf();
   });
   $('etfClear').addEventListener('click', () => { etf = { rows: [], funds: [] }; try { localStorage.removeItem(EKEY); } catch (e) { /* gesperrt */ } $('etfMsg').textContent = 'Gelöscht.'; drawEtf(); });

@@ -1,8 +1,8 @@
 'use strict';
 (function () {
-  const VERSION = '0.17.0';
-  const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
-  const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
+  const VERSION = '0.18.0';
+  const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
+  const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
   const WS = 'wss://stream.binance.com:9443/ws/';
   const COLORS = ['#f5c518', '#ffffff', '#2979ff', '#00e676', '#ff1744', '#d500f9'];
@@ -34,7 +34,7 @@
     { id: 'NVDA', src: 'td', td: 'NVDA', n: 'Nvidia', g: 'Aktien', base: 140 }, { id: 'MSFT', src: 'td', td: 'MSFT', n: 'Microsoft', g: 'Aktien', base: 430 }, { id: 'GOOGL', src: 'td', td: 'GOOGL', n: 'Alphabet', g: 'Aktien', base: 190 }, { id: 'AAPL', src: 'td', td: 'AAPL', n: 'Apple', g: 'Aktien', base: 230 },
     { id: 'AMZN', src: 'td', td: 'AMZN', n: 'Amazon', g: 'Aktien', base: 210 }, { id: 'META', src: 'td', td: 'META', n: 'Meta', g: 'Aktien', base: 600 }, { id: 'TSLA', src: 'td', td: 'TSLA', n: 'Tesla', g: 'Aktien', base: 350 }
   ];
-  const TDI = { '15m': '15min', '30m': '30min', '1h': '1h', '2h': '2h', '4h': '4h', '1d': '1day', '1w': '1week' };
+  const TDI = { '15m': '15min', '30m': '30min', '1h': '1h', '2h': '2h', '4h': '4h', '6h': '2h', '12h': '4h', '1d': '1day', '1w': '1week' }; // 6 h und 12 h gibt es bei Twelve Data nicht: aus 2 h bzw. 4 h zusammengefasst
   const KEYS = { td: '', ai: '', soso: '' };
   try { Object.assign(KEYS, JSON.parse(localStorage.getItem('chartstudio.keys') || '{}')); } catch (e) { /* ohne Speicher */ }
   const symOf = (id) => SYMS.find((x) => x.id === id) || SYMS[0];
@@ -87,13 +87,13 @@
       if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
       else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
       if (SCH[o.scheme] && o.sv === 2) S.scheme = o.scheme; // älterer Stand: einmalig auf die Vektorfarben umstellen
-      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.fund = !!o.fund; S.oi = !!o.oi; S.fundMin = !!o.fundMin; S.oiMin = !!o.oiMin; if (typeof o.page === 'string') S.page = o.page; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
+      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.sideMin = !!o.sideMin; if (o.rev > 0) S.rev = +o.rev; S.fund = !!o.fund; S.oi = !!o.oi; S.fundMin = !!o.fundMin; S.oiMin = !!o.oiMin; if (typeof o.page === 'string') S.page = o.page; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
       if (o.st && typeof o.st === 'object') ST.forEach((r) => { const v = +o.st[r[0]]; if (r[0] !== 'h' && v >= r[2] && v <= r[3]) S.st[r[0]] = v; });
       S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
     } catch (e) { /* ohne Speicher weiter */ }
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* voll oder gesperrt */ } }
+  function save() { S.rev = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* voll oder gesperrt */ } if (window.__sync) window.__sync(); }
   function pushUndo() { undo.push(JSON.stringify(S.drawings)); if (undo.length > 100) undo.shift(); }
 
   // ---------- Format ----------
@@ -287,10 +287,14 @@
     const r = await fetch('https://api.twelvedata.com/time_series?symbol=' + symOf(S.sym).td + '&interval=' + TDI[tf] + '&outputsize=1000&timezone=UTC&order=ASC' + end + '&apikey=' + encodeURIComponent(KEYS.td));
     const j = await r.json();
     if (j.status === 'error' || !Array.isArray(j.values)) throw new Error(j.message || 'Twelve Data: keine Daten');
-    return j.values.map((v) => {
+    const rows = j.values.map((v) => {
       const m = /^(\d+)-(\d+)-(\d+)(?: (\d+):(\d+))?/.exec(v.datetime);
       return { t: Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)), o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: +v.volume || 0, k: 0 };
     });
+    if (tf !== '6h' && tf !== '12h') return rows;
+    const out = [], step = TF[tf];
+    for (const c of rows) { const t = Math.floor(c.t / step) * step, q = out[out.length - 1]; if (q && q.t === t) { q.h = Math.max(q.h, c.h); q.l = Math.min(q.l, c.l); q.c = c.c; q.v += c.v; } else out.push({ t, o: c.o, h: c.h, l: c.l, c: c.c, v: c.v, k: 0 }); }
+    return out;
   }
   let restIdx = 0, lastWs = 0;
   async function fetchKlines(tf, endTime, limit) {
@@ -589,7 +593,7 @@
     ctx.fillStyle = '#aab2b8'; ctx.fillText('▾ RSI ' + RSI_N, 8, top + 12);
   }
   // Funding Rate und Open Interest der Dauerkontrakte (Binance Futures, nur Krypto)
-  const FUT = 'https://fapi.binance.com', OIP = { '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '1d': '1d', '1w': '1d' };
+  const FUT = 'https://fapi.binance.com', OIP = { '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '6h': '6h', '12h': '12h', '1d': '1d', '1w': '1d' };
   async function loadFut() {
     const sym = S.sym, key = sym + '|' + S.tf + '|' + (S.fund ? 'f' : '') + (S.oi ? 'o' : '');
     if ((!S.fund && !S.oi) || fut.key === key) return;
@@ -1196,5 +1200,5 @@
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. in einer Vorschau nicht erlaubt */ });
-  window.__chart = { S, view, fmt, keys: KEYS, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; } };
+  window.__chart = { S, view, fmt, stateKey: KEY, keys: KEYS, save, calcLoad, demo: DEMO, rest: REST, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; } };
 })();

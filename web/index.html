@@ -16,13 +16,14 @@
 </head>
 <body>
 <nav id="side" class="side" aria-label="Bereiche">
-  <div class="brand"><span class="logo" aria-hidden="true">₿</span><b>Chart Studio</b></div>
+  <div class="brand"><span class="logo" aria-hidden="true">₿</span><b>Chart Studio</b><button id="sideMin" title="Seitenleiste ein- oder ausklappen" aria-label="Seitenleiste ein- oder ausklappen">«</button></div>
   <button data-pg="chart"><i>▥</i><span>Chart</span></button>
   <div class="sh">Werkzeuge</div>
   <button data-pg="fng"><i>◐</i><span>Fear &amp; Greed</span></button>
   <button data-pg="etf"><i>▮</i><span>Bitcoin-ETF-Flows</span></button>
   <button data-pg="calc"><i>∑</i><span>Rechner</span></button>
   <div class="grow"></div>
+  <div id="syncMsg" class="sync" role="status"></div>
   <button id="sideSet"><i>⚙</i><span>Einstellungen</span></button>
 </nav>
 <div id="pgChart" class="chartpg">
@@ -34,6 +35,8 @@
     <button data-tf="1h">1h</button>
     <button data-tf="2h">2h</button>
     <button data-tf="4h">4h</button>
+    <button data-tf="6h">6h</button>
+    <button data-tf="12h">12h</button>
     <button data-tf="1d">Tag</button>
     <button data-tf="1w">Woche</button>
   </nav>
@@ -159,5 +162,6 @@
 </dialog>
 <script src="app.js"></script>
 <script src="pages.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>
