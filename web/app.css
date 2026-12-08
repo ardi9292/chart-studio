@@ -180,3 +180,8 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .card.dca label{display:grid;gap:5px;color:#aab8cf;font-size:13px}
 .card.dca .wide{grid-column:1/-1;margin:0}
 .card.dca input,.card.dca select{height:36px;background:#0a101c;color:var(--text);border:1px solid #1c2a44;border-radius:8px;font:inherit;padding:0 8px;width:100%;color-scheme:dark}
+.ownrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 40px;gap:10px;align-items:end;margin-bottom:10px}
+.ownrow label{display:grid;gap:5px;color:#aab8cf;font-size:13px}
+.ownrow input{height:36px;background:#0a101c;color:var(--text);border:1px solid #1c2a44;border-radius:8px;font:inherit;padding:0 8px;width:100%;color-scheme:dark}
+.ownrow .tb{height:36px;justify-content:center;padding:0}
+@media (max-width:700px){.ownrow{grid-template-columns:1fr 1fr}}

@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.27.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.28.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -41,6 +41,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 | Krypto-Kurse, live | Binance (öffentlich) | keiner |
 | Aktien, Indizes (über die ETFs QQQ und SPY) | Twelve Data | kostenloses Konto, in der App unter ⚙ eintragen |
 | Fear & Greed (Krypto) | alternative.me | keiner |
+| Wechselkurs USD/CHF je Tag (Rechner) | Frankfurter (`api.frankfurter.dev`, Kurse der Europäischen Zentralbank) | keiner |
 | Heatmap Krypto (Marktkapitalisierung, Veränderung) | CoinGecko (öffentlich) | keiner |
 | Heatmap Aktien (Tageskurs, Volumen) | Twelve Data (`/quote`, 8 Abfragen je Minute, 15 Minuten zwischengespeichert) | wie oben |
 | Bitcoin-ETF-Flows, Tagessummen | SoSoValue (`/analyses/total_crypto_spot_etf_fund_flow`) | kostenloser Schlüssel, in der App unter ⚙ eintragen |
@@ -80,6 +81,7 @@ Die API-Schlüssel (Twelve Data, SoSoValue) werden **nicht** hochgeladen; sie bl
 - Rainbow-Chart und Altcoin-Season-Index (0.22.0): mit echten Kursen geprüft (08.12.2026). Die Werte sind nicht mit den Seiten anderer Anbieter abgeglichen.
 - Spot-Trading (0.23.0): mit echten Kursen geprüft; Wochen-RSI stimmt mit dem Wochenchart der App überein (28.2 am 08.12.2026), Wochen-EMA 200 weicht rund 0.3 % ab. Die Schwellen (30/70, 25/75, 60 % bzw. 30 % über der EMA) sind eigene Festlegungen.
 - Sparplan-Rechner (0.27.0): mit echten Kursen geprüft und ein Beispiel von Hand nachgerechnet (209 Wochenkäufe zu 100 USD: gleiche Werte).
+- Rechner 0.28.0 (Franken, eigene Käufe, Blick in die Zukunft): mit echten Kursen geprüft; ein Franken-Sparplan unabhängig nachgerechnet (gleiche Werte).
 - **Nicht geprüft:** Binance-Live-Strom (WebSocket; in der Entwicklungsumgebung gesperrt), Twelve Data mit eigenem Schlüssel
   für die anderen Titel, Installation als App und Bedienung auf einem echten Mac, Windows-PC und Handy
   (nur im nachgestellten Handy-Browser geprüft: App-Dateien laden, Zoom mit zwei Fingern), Start ohne Netz.
@@ -89,6 +91,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.28.0 | Rechner: Beträge in Franken oder US-Dollar, eigene Käufe erfassen, Blick in die Zukunft mit drei Annahmen |
 | 0.27.0 | Rechner: Sparplan (DCA) mit Strategien, Vergleichen, Chart und Zielkurs |
 | 0.26.0 | Seiten frischen sich selbst auf: offene Seite alle 5 Minuten und beim Zurückkehren in die App (Spot-Trading, Rainbow, Heatmap, Fear & Greed, Altcoin-Season, ETF) |
 | 0.25.0 | Altcoin-Season-Index: Verlauf über die Jahre; Rainbow-Chart verschieben und zoomen, Fadenkreuz mit den Preisen aller Bänder |

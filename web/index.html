@@ -196,7 +196,8 @@
   <p class="sub">Was wäre aus regelmässigen Käufen geworden? Rückrechnung mit echten Tageskursen, auf Wunsch mit mehr Käufen in Kaufzonen. Keine Anlageberatung. <span id="dMsg"></span></p>
   <div class="card dca">
     <label>Markt<select id="dSym"><option value="BTCUSDT">Bitcoin</option><option value="ETHUSDT">Ethereum</option><option value="SOLUSDT">Solana</option></select></label>
-    <label>Betrag je Kauf (USD)<input id="dAmt" type="number" min="1" step="any" inputmode="decimal"></label>
+    <label>Währung der Beträge<select id="dCur"><option value="USD">US-Dollar</option><option value="CHF">Franken</option></select></label>
+    <label>Betrag je Kauf (<span class="dcur">USD</span>)<input id="dAmt" type="number" min="1" step="any" inputmode="decimal"></label>
     <label>Rhythmus<select id="dInt"><option value="1">täglich</option><option value="7">wöchentlich</option><option value="14">alle 2 Wochen</option><option value="0">monatlich</option></select></label>
     <label>Start<input id="dFrom" type="date"></label>
     <label>Ende (leer = heute)<input id="dTo" type="date"></label>
@@ -207,7 +208,23 @@
   <div class="card"><canvas id="dCv" class="pc tall"></canvas>
     <div class="lgd"><span><i style="background:#4fb7dd"></i>Wert des Sparplans</span><span><i style="background:#9aa7bd"></i>Eingezahlt</span><span><i style="background:#f5a742"></i>Alles am Starttag gekauft</span><span><i style="background:#fff"></i>Kurs</span><span><i style="background:#f6d743"></i>Durchschnittspreis</span><span><i style="background:#22c55e"></i>Käufe und Kaufzonen</span></div></div>
   <div class="card dca"><label class="wide">Was wäre der Bestand wert bei einem Kurs von (USD)<input id="dTgt" type="number" min="0" step="any" inputmode="decimal"></label><p id="dTgtOut" class="wide" aria-live="polite"></p></div>
-  <p class="k">Die Kaufzonen werden an jedem Tag nur mit den bis dahin bekannten Kursen bestimmt, also ohne Wissen aus der Zukunft. Ohne Steuern. Vergangene Ergebnisse sagen nichts Sicheres über die Zukunft.</p>
+  <h2>Meine Käufe</h2>
+  <p class="sub">Eigene Käufe eintragen: zu welchem Kurs und für wie viel. Gilt für den oben gewählten Markt. Mit Datum wird bei Franken der Wechselkurs von damals verwendet, sonst der heutige.</p>
+  <div class="card"><div id="dOwn"></div><button id="dOwnAdd" class="tb">+ Kauf hinzufügen</button></div>
+  <div id="dOwnOut" class="cards"></div>
+  <h2>Blick in die Zukunft</h2>
+  <p class="sub">Wenn ich mit dem Betrag und Rhythmus von oben weiter spare: drei Annahmen zur Kursentwicklung pro Jahr, frei wählbar. Das sind Rechenbeispiele, keine Vorhersage. <span id="fMsg"></span></p>
+  <div class="card dca">
+    <label>Jahre<input id="fYears" type="number" min="1" max="30" step="1" inputmode="numeric"></label>
+    <label>Starten mit<select id="fStart"><option value="plan">Bestand aus dem Sparplan oben</option><option value="own">Meinen Käufen</option><option value="both">Sparplan und meinen Käufen</option><option value="none">Null</option></select></label>
+    <label>Schwach (% pro Jahr)<input id="fR1" type="number" step="any" inputmode="decimal"></label>
+    <label>Mittel (% pro Jahr)<input id="fR2" type="number" step="any" inputmode="decimal"></label>
+    <label>Stark (% pro Jahr)<input id="fR3" type="number" step="any" inputmode="decimal"></label>
+  </div>
+  <div id="fOut" class="cards"></div>
+  <div class="card"><canvas id="fCv" class="pc"></canvas>
+    <div class="lgd"><span><i style="background:#9aa7bd"></i>Eingezahlt</span><span><i style="background:#f0525a"></i>Schwach</span><span><i style="background:#4fb7dd"></i>Mittel</span><span><i style="background:#22c55e"></i>Stark</span></div></div>
+  <p class="k">Die Kaufzonen werden an jedem Tag nur mit den bis dahin bekannten Kursen bestimmt, also ohne Wissen aus der Zukunft. Im Blick in die Zukunft steigt oder fällt der Kurs gleichmässig, ohne Schwankungen, und es wird immer der einfache Betrag gekauft (Kaufzonen sind dort nicht bekannt). Ohne Steuern. Vergangene Ergebnisse sagen nichts Sicheres über die Zukunft.</p>
 </section>
 <dialog id="settings" class="dlg">
   <form id="setForm">
