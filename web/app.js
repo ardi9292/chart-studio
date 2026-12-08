@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.11.0';
+  const VERSION = '0.12.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -17,6 +17,7 @@
   ];
   // Farbschemata der Kerzen, Index = Klasse wie VEC
   const SCH = {
+    vektor: ['#8fb3ad', '#c99a98', '#2979ff', '#e040fb', '#00e676', '#ff3b30'], // wie Ardis TradingView-Bild vom 08.12.2026
     stark: ['#7fb0a9', '#c9908f', '#1fd18a', '#f4605d', '#00e676', '#ff4040'],
     pvsra: VEC.map((v) => v.c),
     einfach: ['#26a69a', '#ef5350', '#26a69a', '#ef5350', '#26a69a', '#ef5350']
@@ -48,7 +49,7 @@
   const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap');
   let W = 0, H = 0, cw = 0, ch = 0;
   let candles = [], gen = 0, ws = null, loadingOld = false, noMore = false, demo = false;
-  const S = { tabs: [{ name: '', sym: 'BTCUSDT', tf: '15m', drawings: [] }], active: 0, scheme: 'stark', vp: true, emaOn: { d30: true, d50: true, d100: true, d200: true }, rsi: true, macd: false, rsiMin: false, macdMin: false, clean: false, ph: 0.2, lv: false, ribbon: false, assist: false, risk: 100, color: 0 };
+  const S = { tabs: [{ name: '', sym: 'BTCUSDT', tf: '15m', drawings: [] }], active: 0, scheme: 'vektor', sv: 2, vp: true, emaOn: { d30: true, d50: true, d100: true, d200: true }, rsi: true, macd: false, rsiMin: false, macdMin: false, clean: false, ph: 0.2, lv: false, ribbon: false, assist: false, risk: 100, color: 0 };
   const tab = () => S.tabs[S.active];
   Object.defineProperty(S, 'sym', { get: () => tab().sym, set: (v) => { tab().sym = v; } });
   Object.defineProperty(S, 'tf', { get: () => tab().tf, set: (v) => { tab().tf = v; } });
@@ -84,7 +85,7 @@
       const okTab = (t) => t && TF[t.tf] && Array.isArray(t.drawings);
       if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
       else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
-      if (SCH[o.scheme]) S.scheme = o.scheme;
+      if (SCH[o.scheme] && o.sv === 2) S.scheme = o.scheme; // älterer Stand: einmalig auf die Vektorfarben umstellen
       S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
       if (o.st && typeof o.st === 'object') ST.forEach((r) => { const v = +o.st[r[0]]; if (r[0] !== 'h' && v >= r[2] && v <= r[3]) S.st[r[0]] = v; });
