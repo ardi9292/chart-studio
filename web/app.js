@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.6.0';
+  const VERSION = '0.7.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -48,13 +48,13 @@
   const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap');
   let W = 0, H = 0, cw = 0, ch = 0;
   let candles = [], gen = 0, ws = null, loadingOld = false, noMore = false, demo = false;
-  const S = { tabs: [{ name: '', sym: 'BTCUSDT', tf: '15m', drawings: [] }], active: 0, scheme: 'stark', vp: true, emaOn: { d30: true, d50: true, d100: true, d200: true }, rsi: true, macd: false, lv: false, ribbon: false, assist: false, risk: 100, color: 0 };
+  const S = { tabs: [{ name: '', sym: 'BTCUSDT', tf: '15m', drawings: [] }], active: 0, scheme: 'stark', vp: true, emaOn: { d30: true, d50: true, d100: true, d200: true }, rsi: true, macd: false, rsiMin: false, macdMin: false, clean: false, ph: 0.2, lv: false, ribbon: false, assist: false, risk: 100, color: 0 };
   const tab = () => S.tabs[S.active];
   Object.defineProperty(S, 'sym', { get: () => tab().sym, set: (v) => { tab().sym = v; } });
   Object.defineProperty(S, 'tf', { get: () => tab().tf, set: (v) => { tab().tf = v; } });
   Object.defineProperty(S, 'drawings', { get: () => tab().drawings, set: (v) => { tab().drawings = v; } });
   const colOf = (c) => SCH[S.scheme][c.k];
-  let daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, ph = 0, macdL = [], macdS = [], rib = [], levels = [];
+  let daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, panes = [], ph = 0, macdL = [], macdS = [], rib = [], levels = [];
   const RIB = [20, 25, 30, 35, 40, 45, 50, 55];
   const view = { right: 0, barW: 8, auto: true, pmin: 0, pmax: 1 };
   let tool = 'cursor', sel = null, drag = null, pending = null, mouse = null, undo = [], dirty = true;
@@ -68,7 +68,7 @@
       if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
       else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
       if (SCH[o.scheme]) S.scheme = o.scheme;
-      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.macd = !!o.macd; S.lv = !!o.lv; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
+      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
       S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
     } catch (e) { /* ohne Speicher weiter */ }
@@ -342,8 +342,13 @@
   }
   function draw() {
     dirty = false;
-    const np = (S.rsi ? 1 : 0) + (S.macd ? 1 : 0);
-    ph = np ? Math.round((H - TA) * (np > 1 ? 0.17 : 0.22)) : 0; rh = ph * np; ch = H - TA - rh; ty = ch + rh;
+    // Indikatorfelder: eingeklappt 20 px, offene teilen sich die gezogene Höhe
+    panes = S.clean ? [] : ['rsi', 'macd'].filter((id) => S[id]).map((id) => ({ id, min: S[id + 'Min'] }));
+    const nOpen = panes.filter((p) => !p.min).length;
+    ph = nOpen ? Math.max(40, Math.round((H - TA) * Math.min(S.ph, 0.7 / nOpen))) : 0;
+    rh = 0; for (const p of panes) { p.h = p.min ? 20 : ph; rh += p.h; }
+    ch = H - TA - rh; ty = ch + rh;
+    let pt = ch; for (const p of panes) { p.top = pt; pt += p.h; }
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     if (!candles.length) return;
     range();
@@ -368,7 +373,7 @@
 
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, ch); ctx.clip();
     if (tab().heat) drawHeat(a);
-    if (S.vp) profile(a, b); else poc = NaN;
+    if (S.vp && !S.clean) profile(a, b); else poc = NaN;
     // Volumen + Kerzen
     let vmax = 0; for (let i = a; i <= b; i++) vmax = Math.max(vmax, candles[i].v);
     const bw = Math.max(1, Math.floor(view.barW * 0.72)), vh = ch * 0.16;
@@ -383,19 +388,19 @@
       ctx.fillRect(x - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo)));
     }
     EMAS.forEach((e, q) => {
-      const v = ema[q]; if (!v || !S.emaOn[e.id]) return;
+      const v = ema[q]; if (!v || !S.emaOn[e.id] || S.clean) return;
       ctx.strokeStyle = e.c; ctx.lineWidth = e.d ? 2.5 : 1.3; ctx.beginPath();
       let on = false;
       for (let i = a; i <= b; i++) { if (isNaN(v[i])) continue; if (on) ctx.lineTo(X(i), Y(v[i])); else { ctx.moveTo(X(i), Y(v[i])); on = true; } }
       ctx.stroke();
     });
-    rib.forEach((v, q) => {
+    (S.clean ? [] : rib).forEach((v, q) => {
       ctx.strokeStyle = 'hsl(' + (190 - q * 22) + ',85%,60%)'; ctx.lineWidth = 1; ctx.beginPath(); let on = false;
       for (let i = a; i <= b; i++) { if (isNaN(v[i])) continue; if (on) ctx.lineTo(X(i), Y(v[i])); else { ctx.moveTo(X(i), Y(v[i])); on = true; } }
       ctx.stroke();
     });
     ctx.font = '11px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-    for (const lv of levels) {
+    for (const lv of S.clean ? [] : levels) {
       const y = Math.round(Y(lv.p)) + 0.5;
       ctx.strokeStyle = lv.c; ctx.fillStyle = lv.c; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillText(lv.n + ' ' + fmt(lv.p), 8, y - 2);
@@ -414,8 +419,12 @@
     }
     // Achsenrahmen
     ctx.strokeStyle = '#3a4248'; ctx.beginPath(); ctx.moveTo(cw + 0.5, 0); ctx.lineTo(cw + 0.5, H); ctx.moveTo(0, ch + 0.5); ctx.lineTo(W, ch + 0.5); ctx.moveTo(0, ty + 0.5); ctx.lineTo(W, ty + 0.5); ctx.stroke();
-    if (S.rsi) drawRsi(a, b, ch, ph);
-    if (S.macd) { const top = ch + (S.rsi ? ph : 0); if (S.rsi) { ctx.beginPath(); ctx.moveTo(0, top + 0.5); ctx.lineTo(W, top + 0.5); ctx.stroke(); } drawMacd(a, b, top, ph); }
+    for (const p of panes) {
+      ctx.strokeStyle = '#3a4248'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, p.top + 0.5); ctx.lineTo(W, p.top + 0.5); ctx.stroke();
+      if (p.min) { ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#aab2b8'; ctx.fillText('▸ ' + (p.id === 'rsi' ? 'RSI ' + RSI_N : 'MACD 12 26 9') + '  (eingeklappt)', 8, p.top + 10); }
+      else if (p.id === 'rsi') drawRsi(a, b, p.top, p.h); else drawMacd(a, b, p.top, p.h);
+    }
+    if (panes.some((p) => !p.min)) { ctx.fillStyle = '#6f777d'; ctx.fillRect(cw / 2 - 16, ch - 1, 32, 3); } // Griff zum Verschieben
 
     // Fadenkreuz
     let hi = n - 1;
@@ -430,8 +439,8 @@
     const c = candles[hi], ch1 = (c.c - c.o) / c.o * 100;
     $('ohlc').innerHTML = 'E <b>' + fmt(c.o) + '</b>H <b>' + fmt(c.h) + '</b>T <b>' + fmt(c.l) + '</b>S <b>' + fmt(c.c) + '</b>' +
       '<b>' + (ch1 >= 0 ? '+' : '') + ch1.toFixed(2) + ' %</b>Vol <b>' + fmt(c.v, 1) + '</b>' + (S.scheme !== 'einfach' ? VEC[c.k].n : '') +
-      ('<br>' + EMAS.map((e, q) => !S.emaOn[e.id] ? '' : '<span style="color:' + e.c + '">' + e.n + ' <b>' + (ema[q] && !isNaN(ema[q][hi]) ? fmt(ema[q][hi]) : '–') + '</b></span>').join('')) +
-      (S.rsi ? '<span style="color:#b388ff">RSI ' + RSI_N + ' <b>' + (isNaN(rsi[hi]) ? '–' : rsi[hi].toFixed(1)) + '</b></span>' : '');
+      ('<br>' + EMAS.map((e, q) => !S.emaOn[e.id] || S.clean ? '' : '<span style="color:' + e.c + '">' + e.n + ' <b>' + (ema[q] && !isNaN(ema[q][hi]) ? fmt(ema[q][hi]) : '–') + '</b></span>').join('')) +
+      (S.rsi && !S.clean ? '<span style="color:#b388ff">RSI ' + RSI_N + ' <b>' + (isNaN(rsi[hi]) ? '–' : rsi[hi].toFixed(1)) + '</b></span>' : '');
   }
   // Volumenprofil des sichtbaren Bereichs (Näherung: Volumen jeder Kerze gleichmässig auf ihre Spanne verteilt)
   function profile(a, b) {
@@ -470,7 +479,7 @@
     for (const v of [30, 50, 70]) ctx.fillText(String(v), cw + 6, RY(v));
     const last = rsi[candles.length - 1];
     if (!isNaN(last)) label(cw, RY(last), last.toFixed(1), '#b388ff', '#000');
-    ctx.fillStyle = '#aab2b8'; ctx.fillText('RSI ' + RSI_N, 8, top + 12);
+    ctx.fillStyle = '#aab2b8'; ctx.fillText('▾ RSI ' + RSI_N, 8, top + 12);
   }
   function drawMacd(a, b, top, h) {
     let mx = 0;
@@ -492,7 +501,7 @@
     });
     ctx.restore();
     ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#aab2b8';
-    ctx.fillText('MACD 12 26 9', 8, top + 12); ctx.fillText('0', cw + 6, mid);
+    ctx.fillText('▾ MACD 12 26 9', 8, top + 12); ctx.fillText('0', cw + 6, mid);
     const l = macdL[candles.length - 1]; if (!isNaN(l)) label(cw, MY(l), fmt(l, Math.abs(l) < 10 ? 2 : 0), '#2962ff', '#fff');
   }
   function heatCol(t) {
@@ -682,6 +691,9 @@
     if (e.button !== 0) return;
     const m = pos(e); mouse = m; cv.setPointerCapture(e.pointerId); range();
     if (m.x >= cw) { drag = { type: 'pscale', y: m.y, lo: view.pmin, hi: view.pmax }; view.auto = false; return; }
+    if (m.x < cw && panes.some((p) => !p.min) && Math.abs(m.y - ch) <= 5) { drag = { type: 'split' }; return; }
+    const hp = m.x < 190 && panes.find((p) => m.y >= p.top && m.y < p.top + 20);
+    if (hp) { S[hp.id + 'Min'] = !hp.min; save(); dirty = true; return; }
     if (m.y >= ty) { drag = { type: 'tscale', x: m.x, w: view.barW, r: view.right }; return; }
     if (m.y >= ch) { drag = { type: 'pan', m, r: view.right, lo: view.pmin, hi: view.pmax, flat: true }; return; }
     if (tool !== 'cursor') {
@@ -707,10 +719,15 @@
     const m = pos(e); mouse = m; dirty = true;
     if (!drag) {
       if (pending) { if (m.y < ch) pending.pts[pending.pts.length - 1] = toPt(m); }
+      else if (m.x < cw && panes.some((p) => !p.min) && Math.abs(m.y - ch) <= 5) cv.style.cursor = 'row-resize';
+      else if (m.x < 190 && panes.some((p) => m.y >= p.top && m.y < p.top + 20)) cv.style.cursor = 'pointer';
       else if (tool === 'cursor') cv.style.cursor = m.x >= cw ? 'ns-resize' : m.y >= ty ? 'ew-resize' : hit(m) ? 'move' : 'default';
       return;
     }
-    if (drag.type === 'pan') {
+    if (drag.type === 'split') {
+      const nO = panes.filter((p) => !p.min).length, nC = panes.length - nO;
+      S.ph = Math.max(0.06, Math.min(0.7 / nO, (H - TA - m.y - nC * 20) / nO / (H - TA)));
+    } else if (drag.type === 'pan') {
       view.right = drag.r - (m.x - drag.m.x) / view.barW;
       if (!view.auto && !drag.flat) { const dp = (m.y - drag.m.y) / ch * (drag.hi - drag.lo); view.pmin = drag.lo + dp; view.pmax = drag.hi + dp; }
       clampView(); if (iAt(0) < 100) loadOlder();
@@ -739,7 +756,7 @@
       if (g.d.type === 'brush') { if (g.d.pts.length > 1) commit(g.d); }
       else if (g.moved) { pending = g.d; advance(); }
       else pending = g.d; // Klick–Klick: zweiter Punkt folgt
-    } else if (g.type === 'move' && g.saved) save();
+    } else if (g.type === 'move' && g.saved || g.type === 'split') save();
     dirty = true;
   }
   cv.addEventListener('mousedown', (e) => e.preventDefault());
@@ -787,6 +804,7 @@
   $('tfs').addEventListener('click', (e) => { const b = e.target.closest('[data-tf]'); if (b) loadTf(b.dataset.tf); });
   $('scheme').addEventListener('change', (e) => { S.scheme = e.target.value; save(); legend(); dirty = true; });
   $('sym').addEventListener('change', (e) => { const t = tab(); t.store = t.store || {}; t.store[t.sym] = t.drawings; t.drawings = t.store[e.target.value] || []; delete t.store[e.target.value]; S.sym = e.target.value; undo = []; sel = null; loadTf(S.tf); });
+  $('cleanBtn').addEventListener('click', () => { S.clean = !S.clean; save(); $('cleanBtn').classList.toggle('on', S.clean); dirty = true; });
   $('assistBtn').addEventListener('click', () => { S.assist = !S.assist; save(); showAssist(); });
   $('risk').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (v > 0) { S.risk = v; save(); dirty = true; } });
   document.addEventListener('click', (e) => { document.querySelectorAll('.menu').forEach((m) => { if (m.open && !m.contains(e.target)) m.open = false; }); });
@@ -970,7 +988,7 @@
   load();
   $('ver').textContent = 'v' + VERSION; document.title = 'Chart Studio v' + VERSION;
   symMenu(); emaMenu(); $('risk').value = S.risk; showAssist(); loadFng(); setInterval(loadFng, 36e5);
-  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('ribbon').checked = S.ribbon; swatches(); legend(); setTool('cursor');
+  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('cleanBtn').classList.toggle('on', S.clean); $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('ribbon').checked = S.ribbon; swatches(); legend(); setTool('cursor');
   new ResizeObserver(resize).observe(wrap); resize();
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);
