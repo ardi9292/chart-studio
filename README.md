@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.12.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.13.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -54,6 +54,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.13.0 | Vorschläge für Unterstützungs- und Widerstandszonen (mehrfach berührte Wendepunkte, Preise mit viel Volumen), ein- und ausschaltbar |
 | 0.12.0 | Kerzenfarben «Vektorkerzen» als Vorgabe: Grün/Rot ab 200 % Volumen, Blau/Violett ab 150 %, übrige gedämpft |
 | 0.11.0 | Mausrad über der Preisachse zoomt den Preis (über dem Chart weiterhin die Zeit) |
 | 0.10.0 | Chart mit gedrückter Maustaste frei verschieben (auch hoch/runter); Zoom behält den Ausschnitt; Feld «Auto» unten rechts passt die Höhe wieder an |

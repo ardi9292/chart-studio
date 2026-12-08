@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.12.0';
+  const VERSION = '0.13.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -49,13 +49,13 @@
   const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap');
   let W = 0, H = 0, cw = 0, ch = 0;
   let candles = [], gen = 0, ws = null, loadingOld = false, noMore = false, demo = false;
-  const S = { tabs: [{ name: '', sym: 'BTCUSDT', tf: '15m', drawings: [] }], active: 0, scheme: 'vektor', sv: 2, vp: true, emaOn: { d30: true, d50: true, d100: true, d200: true }, rsi: true, macd: false, rsiMin: false, macdMin: false, clean: false, ph: 0.2, lv: false, ribbon: false, assist: false, risk: 100, color: 0 };
+  const S = { tabs: [{ name: '', sym: 'BTCUSDT', tf: '15m', drawings: [] }], active: 0, scheme: 'vektor', sv: 2, vp: true, emaOn: { d30: true, d50: true, d100: true, d200: true }, rsi: true, macd: false, rsiMin: false, macdMin: false, clean: false, ph: 0.2, lv: false, sr: true, ribbon: false, assist: false, risk: 100, color: 0 };
   const tab = () => S.tabs[S.active];
   Object.defineProperty(S, 'sym', { get: () => tab().sym, set: (v) => { tab().sym = v; } });
   Object.defineProperty(S, 'tf', { get: () => tab().tf, set: (v) => { tab().tf = v; } });
   Object.defineProperty(S, 'drawings', { get: () => tab().drawings, set: (v) => { tab().drawings = v; } });
   const colOf = (c) => SCH[S.scheme][c.k];
-  let daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, panes = [], ph = 0, macdL = [], macdS = [], rib = [], levels = [];
+  let weekly = [], daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, panes = [], ph = 0, macdL = [], macdS = [], rib = [], levels = [], zones = [];
   // Darstellung: [Kennung, Bezeichnung, kleinster Wert, grösster Wert, Vorgabe, Art (a = Deckkraft in %, w = Stärke/Breite)]
   const ST = [
     ['h', 'Indikatoren'],
@@ -63,6 +63,7 @@
     ['ribA', 'EMA-Ribbon: Deckkraft', 0.05, 1, 1, 'a'],
     ['vpA', 'Volumenprofil: Deckkraft', 0.05, 1, 0.8, 'a'], ['vpW', 'Volumenprofil: Breite', 0.05, 0.6, 0.3, 'a'],
     ['lvA', 'Marken (Tag/Woche): Deckkraft', 0.05, 1, 1, 'a'],
+    ['srA', 'Unterstützung/Widerstand: Deckkraft', 0.03, 0.6, 0.16, 'a'],
     ['oscW', 'RSI und MACD: Linienstärke', 0.5, 4, 1.4, 'p'],
     ['heatA', 'Liquidations-Heatmap: Deckkraft', 0.05, 1, 1, 'a'],
     ['h', 'Zeichnungen'],
@@ -86,7 +87,7 @@
       if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
       else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
       if (SCH[o.scheme] && o.sv === 2) S.scheme = o.scheme; // älterer Stand: einmalig auf die Vektorfarben umstellen
-      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
+      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
       if (o.st && typeof o.st === 'object') ST.forEach((r) => { const v = +o.st[r[0]]; if (r[0] !== 'h' && v >= r[2] && v <= r[3]) S.st[r[0]] = v; });
       S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
@@ -135,6 +136,69 @@
     for (let i = p; i < v.length; i++) { e = v[i] * k + e * (1 - k); out[i] = e; }
     return out;
   }
+  // Vorschläge für Unterstützung und Widerstand: Wendepunkte, die mehrfach auf gleicher Höhe liegen, und Preise mit viel Volumen.
+  // Gerechnet aus Tageskerzen (auf Tag und Woche aus den Kerzen selbst). Eine Rechenregel, keine Vorhersage.
+  function calcZones() {
+    const A = (S.tf === '1d' || S.tf === '1w' || daily.length < 60) ? candles : daily, n = A.length, K = 4;
+    if (n < 40) return [];
+    let tr = 0; const m = Math.min(n - 1, 50);
+    for (let i = n - m; i < n; i++) tr += Math.max(A[i].h - A[i].l, Math.abs(A[i].h - A[i - 1].c), Math.abs(A[i].l - A[i - 1].c));
+    const a = tr / m, tol = a * 0.8, piv = [];
+    for (let i = K; i < n - K; i++) {
+      let hi = true, lo = true;
+      for (let j = i - K; j <= i + K; j++) { if (A[j].h > A[i].h) hi = false; if (A[j].l < A[i].l) lo = false; }
+      if (hi) piv.push({ p: A[i].h, i }); if (lo) piv.push({ p: A[i].l, i });
+    }
+    // ältere Geschichte aus Wochenkerzen dazunehmen (vor Beginn der Tageskerzen), damit auch weit zurückliegende Zonen erscheinen
+    const W = S.tf === '1w' ? [] : weekly.filter((c) => c.t < A[0].t);
+    for (let i = 2; i < W.length - 2; i++) {
+      let hi = true, lo = true;
+      for (let j = i - 2; j <= i + 2; j++) { if (W[j].h > W[i].h) hi = false; if (W[j].l < W[i].l) lo = false; }
+      if (hi) piv.push({ p: W[i].h, i: 0 }); if (lo) piv.push({ p: W[i].l, i: 0 });
+    }
+    piv.sort((x, y) => x.p - y.p);
+    const out = [];
+    for (let q = 0; q < piv.length;) {
+      let e = q, sum = 0, last = 0;
+      while (e < piv.length && piv[e].p - piv[q].p <= tol) { sum += piv[e].p; last = Math.max(last, piv[e].i); e++; }
+      const cnt = e - q, mid = sum / cnt, half = Math.max(a * 0.18, (piv[e - 1].p - piv[q].p) / 2);
+      if (cnt >= 2) out.push({ lo: mid - half, hi: mid + half, n: cnt, sc: cnt + 2 * last / n });
+      q = e;
+    }
+    // je die fünf nächsten Zonen über und unter dem Kurs
+    const px = candles[candles.length - 1].c, best = (f) => out.filter(f).sort((x, y) => Math.abs(x.lo + x.hi - 2 * px) - Math.abs(y.lo + y.hi - 2 * px)).slice(0, 5);
+    const sel = best((z) => z.hi < px).concat(best((z) => z.hi >= px)); out.length = 0; out.push(...sel);
+    // Preise mit dem meisten Volumen (Näherung wie beim Volumenprofil)
+    const AW = A; // Volumen nur aus den Tageskerzen: frühere Jahre hatten ganz andere Umsätze let mn = Infinity, mx = -Infinity; for (const c of AW) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
+    mn = Math.max(mn, px * 0.4); mx = Math.min(mx, px * 2.2); if (mx <= mn) return out; // nur Preise in Reichweite des Kurses
+    const R = 120, vol = new Float64Array(R), sp = (mx - mn) || 1;
+    for (const c of AW) {
+      if (c.h < mn || c.l > mx) continue;
+      const r0 = Math.max(0, Math.min(R - 1, Math.floor((c.l - mn) / sp * R))), r1 = Math.max(0, Math.min(R - 1, Math.floor((c.h - mn) / sp * R)));
+      const part = (c.v || 0) / ((c.h - c.l) / sp * R + 1); // Anteil je Zeile, auch wenn die Kerze über den Rand hinausreicht
+      for (let r = r0; r <= r1; r++) vol[r] += part;
+    }
+    const vmax = Math.max(...vol), peaks = [];
+    for (let r = 0; vmax > 0 && r < R; r++) {
+      let top = vol[r] >= vmax * 0.55; for (let j = Math.max(0, r - 5); top && j <= Math.min(R - 1, r + 5); j++) if (vol[j] > vol[r]) top = false;
+      if (top) peaks.push(r);
+    }
+    peaks.sort((x, y) => vol[y] - vol[x]);
+    for (const r of peaks.slice(0, 4)) { const p = mn + (r + 0.5) / R * sp; out.push({ lo: p - sp / R / 2, hi: p + sp / R / 2, vp: true, main: vol[r] === vmax }); }
+    return out;
+  }
+  function drawZones() {
+    const px = candles[candles.length - 1].c; ctx.font = '11px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    for (const z of zones) {
+      const y0 = Y(z.hi), y1 = Y(z.lo); if (y1 < 0 || y0 > ch) continue;
+      const kind = z.vp ? (z.main ? 'POC, meistes Volumen' : 'Viel Volumen') : px > z.hi ? 'Unterstützung' : px < z.lo ? 'Widerstand' : 'Zone am Kurs';
+      const col = z.vp ? '#f5c518' : px > z.hi ? '#00c853' : px < z.lo ? '#ff5252' : '#e8eaec';
+      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.globalAlpha = S.st.srA; ctx.fillRect(0, y0, cw, Math.max(2, y1 - y0));
+      ctx.globalAlpha = Math.min(1, S.st.srA * 4); ctx.lineWidth = 1; const ym = Math.round((y0 + y1) / 2) + 0.5;
+      ctx.setLineDash(z.vp ? [] : [2, 3]); ctx.beginPath(); ctx.moveTo(0, ym); ctx.lineTo(cw, ym); ctx.stroke(); ctx.setLineDash([]);
+      ctx.globalAlpha = Math.min(1, S.st.srA * 6); ctx.fillText(kind + ' ' + fmt((z.lo + z.hi) / 2, 0) + (z.n ? ' · ' + z.n + '×' : ''), cw * 0.62, y0 - 1); ctx.globalAlpha = 1;
+    }
+  }
   function calcInd() {
     const n = candles.length;
     rsi = new Float64Array(n).fill(NaN);
@@ -157,6 +221,7 @@
     for (let i = 25; i < n; i++) macdL[i] = e12[i] - e26[i];
     if (n > 34) { const sg = emaOf(Array.from(macdL.subarray(25)), 9); for (let i = 0; i < sg.length; i++) macdS[i + 25] = sg[i]; }
     rib = S.ribbon ? RIB.map((p) => emaOf(cl, p)) : [];
+    zones = S.sr ? calcZones() : [];
     // Marken: Tageseröffnung, Hoch/Tief von Vortag und Vorwoche
     levels = [];
     if (S.lv && n) {
@@ -264,13 +329,13 @@
     document.querySelectorAll('#tfs button').forEach((b) => b.classList.toggle('on', b.dataset.tf === tf));
     status('Lade …');
     let data;
-    let dd = [];
+    let dd = [], ww = [];
     const src = symOf(S.sym).src; let why = '';
     clearInterval(pollT);
-    try { if (DEMO) throw new Error('demo'); [data, dd] = await Promise.all([fetchKlines(tf), tf === '1d' ? [] : fetchKlines('1d')]); demo = false; }
+    try { if (DEMO) throw new Error('demo'); [data, dd, ww] = await Promise.all([fetchKlines(tf), tf === '1d' ? [] : fetchKlines('1d'), tf === '1w' || !S.sr ? [] : fetchKlines('1w').catch(() => [])]); demo = false; }
     catch (e) { data = demoData(tf); demo = true; why = e.message === 'nokey' ? 'Twelve-Data-Schlüssel fehlt (Einstellungen ⚙)' : src === 'td' && e.message !== 'demo' ? 'Twelve Data: ' + e.message : 'keine Verbindung zur Börse'; }
     if (g !== gen) return;
-    daily = dd; candles = data; classify(0); renderTabs();
+    daily = dd; weekly = ww; candles = data; classify(0); renderTabs();
     view.right = candles.length - 1 + 10; view.auto = true;
     $('sym').value = S.sym;
     if (demo) status('Demo-Daten – ' + why, true);
@@ -436,6 +501,7 @@
       for (let i = a; i <= b; i++) { if (isNaN(v[i])) continue; if (on) ctx.lineTo(X(i), Y(v[i])); else { ctx.moveTo(X(i), Y(v[i])); on = true; } }
       ctx.stroke(); ctx.globalAlpha = 1;
     });
+    if (!S.clean && zones.length) drawZones();
     ctx.font = '11px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     for (const lv of S.clean ? [] : levels) {
       const y = Math.round(Y(lv.p)) + 0.5;
@@ -866,7 +932,7 @@
   $('assistBtn').addEventListener('click', () => { S.assist = !S.assist; save(); showAssist(); });
   $('risk').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (v > 0) { S.risk = v; save(); dirty = true; } });
   document.addEventListener('click', (e) => { document.querySelectorAll('.menu').forEach((m) => { if (m.open && !m.contains(e.target)) m.open = false; }); });
-  ['rsi', 'macd', 'lv', 'ribbon'].forEach((id) => $(id).addEventListener('change', (e) => { S[id] = e.target.checked; save(); calcInd(); dirty = true; }));
+  ['rsi', 'macd', 'lv', 'sr', 'ribbon'].forEach((id) => $(id).addEventListener('change', (e) => { S[id] = e.target.checked; save(); calcInd(); dirty = true; }));
   function styleMenu() {
     const box = $('stlist'); box.textContent = '';
     const show = (r, v) => r[5] === 'a' ? Math.round(v * 100) + ' %' : r[5] === 'x' ? '× ' + v.toFixed(1) : v.toFixed(1) + ' px';
@@ -1058,10 +1124,10 @@
   load();
   $('ver').textContent = 'v' + VERSION; document.title = 'Chart Studio v' + VERSION;
   symMenu(); emaMenu(); $('risk').value = S.risk; showAssist(); loadFng(); setInterval(loadFng, 36e5);
-  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('cleanBtn').classList.toggle('on', S.clean); $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('ribbon').checked = S.ribbon; swatches(); legend(); styleMenu(); setTool('cursor');
+  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('cleanBtn').classList.toggle('on', S.clean); $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('sr').checked = S.sr; $('ribbon').checked = S.ribbon; swatches(); legend(); styleMenu(); setTool('cursor');
   new ResizeObserver(resize).observe(wrap); resize();
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { /* z. B. in einer Vorschau nicht erlaubt */ });
-  window.__chart = { S, view, get candles() { return candles; } };
+  window.__chart = { S, view, get zones() { return zones; }, get weekly() { return weekly; }, get candles() { return candles; } };
 })();
