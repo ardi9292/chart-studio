@@ -71,6 +71,7 @@
   <button id="cleanBtn" class="tb" title="Alle Indikatoren aus- und wieder einblenden">Nur Chart</button>
   <div class="grow"></div>
   <div id="fng" class="fng"></div>
+  <button id="alBtn" class="tb" title="Alarme: Preis, Muster, RSI, Zonen">Alarme</button>
   <button id="assistBtn" class="tb">Assistent</button>
   <button id="setBtn" class="tb" title="Einstellungen: Schlüssel für Kurse und ETF-Daten">⚙</button>
   <div id="status" class="status" role="status">Lade …</div>
@@ -91,6 +92,7 @@
     <button id="patBtn" title="Chartmuster als Vorlage: Doppelboden, Schulter-Kopf-Schulter, Dreiecke …" aria-label="Chartmuster als Vorlage"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 5l5 13 5-8 5 8 5-13"/></svg></button>
     <button data-tool="long" title="Long-Position: Einstieg, Ziel, Stop">▲</button>
     <button data-tool="short" title="Short-Position: Einstieg, Ziel, Stop">▼</button>
+    <button data-tool="alarm" title="Preis-Alarm: in den Chart klicken, wo der Alarm liegen soll" aria-label="Preis-Alarm setzen">🔔</button>
     <button data-tool="frvp" title="Fixed-Range-Volumenprofil: Bereich über die Kerzen ziehen, zeigt Profil und POC">▤</button>
     <button data-tool="measure" title="Preisspanne messen">↕</button>
     <button data-tool="brush" title="Freihand">✎</button>
@@ -275,6 +277,7 @@
     <div class="row"><button type="button" id="setCancel" class="tb">Abbrechen</button><button type="submit" class="tb on">Speichern</button></div>
   </form>
 </dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="app.js"></script>
 <script src="patterns.js"></script>
 <script src="map.js"></script>
@@ -284,6 +287,7 @@
 <script src="halving.js"></script>
 <script src="lexicon.js"></script>
 <script src="journal.js"></script>
+<script src="alarm.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>

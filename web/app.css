@@ -277,3 +277,11 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 #pgJournal .row input[type=number]{width:70px;height:32px;background:#0a101c;color:var(--text);border:1px solid #1c2a44;border-radius:8px;font:inherit;padding:0 6px}
 .jrwarn{color:#ffb74d;margin:6px 0}.jrstate{margin:8px 0 0}.jrstate.st-win b{color:#69f0ae}.jrstate.st-loss b{color:#ff8a80}
 @media (max-width:700px){.jrgrid{grid-template-columns:1fr}}
+
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(520px,calc(100vw - 24px));background:#3d2c0f;border:1px solid #ffb74d;color:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.6);cursor:pointer}
+.toast[hidden]{display:none}.toast b{display:block}.toast span{font-size:13px;color:#ffe0b2}
+.almenu{width:300px}.al-add{display:flex;gap:6px;padding:2px 8px}.al-add input{flex:1;min-width:0;height:32px;background:#0a101c;color:var(--text);border:1px solid #26344f;border-radius:8px;font:inherit;padding:0 8px}
+.almenu .al-add button{width:auto;border:1px solid #26344f;padding:0 12px}
+.al-r{display:flex;justify-content:space-between;align-items:center;padding:2px 8px;font-variant-numeric:tabular-nums}.almenu .al-r button{width:28px;text-align:center;padding:2px 0}
+.al-l{padding:4px 8px}.al-l b{display:block;font-weight:600;font-size:13px}.al-l span{color:#8a99b3;font-size:12px}.al-w{color:#ffb74d!important}
+#alBtn{position:relative}#alBtn[data-n]::after{content:attr(data-n);position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:#ffb74d;color:#000;font-size:11px;font-weight:700;line-height:16px;text-align:center;padding:0 3px}

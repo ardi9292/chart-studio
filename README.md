@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.37.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.38.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -32,6 +32,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 - Muster-Lexikon (eigener Reiter): Nachschlagewerk mit animierten Schaubildern zu allen Chartmustern und Kerzenmustern, Begriffen und Beispielen aus dem geladenen Chart
 - Trade-Checkliste: Trend, Chance/Risiko, Indikatoren, Lage an Unterstützung/Widerstand, Abprall, Weg zum Ziel, Stop, Bestätigung – erscheint mit Ampel und Gesamturteil, sobald eine Long-/Short-Position eingezeichnet oder angeklickt ist
 - Trade-Journal mit Papier-Trading (eigener Reiter): Positionen ohne echtes Geld mitlaufen lassen, automatische Abrechnung bei Stop/Ziel, Statistik in R, Risiko-Limits, CSV-Export
+- Alarme: Preis-Alarme je Markt, dazu Muster, RSI, Zonen und Papier-Trades; funktionieren, solange die App offen ist (kein Server-Push)
 - Heatmap (Seitenleiste): Kacheln für Krypto (Grösse = Marktkapitalisierung; 24 Std, 7 Tage, 30 Tage, 1 Jahr) und 50 grosse US-Aktien nach Branche (Grösse = Handelsumsatz je Tag); Klick auf eine Kachel öffnet den Chart, wenn der Titel in der App ist.
 - Spot-Trading (Seitenleiste): Kauf- und Verkaufszonen für Bitcoin, Ethereum und Solana aus drei Merkmalen (Kurs unter bzw. weit über der EMA 200, Fear & Greed extrem, RSI überverkauft bzw. überkauft; Zone ab zwei von drei), auf Wochen- oder Tagesbasis; Verlauf seit 2017, Rückblick-Tabelle und Fächer, wie es nach früheren Tagen in derselben Zone weiterging.
 - Rainbow-Chart (Seitenleiste): Bitcoin-Wochenkurse auf logarithmischer Skala mit neun Farbbändern um eine Trendlinie; eigene Berechnung aus Binance-Kursen seit 2017.
@@ -97,6 +98,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.38.0 | Alarme: Preis-Alarm per Klick im Chart (Werkzeug 🔔) oder Eingabe, Meldungen für erkannte/bestätigte Muster, RSI-Extreme, Zonen und Papier-Trades; Ton, Einblendung und Geräte-Mitteilung – nur solange die App offen ist |
 | 0.37.0 | Trade-Journal mit Papier-Trading: eingezeichnete Position als Papier-Trade starten, läuft mit dem Kurs mit, Abschluss bei Stop oder Ziel; Auswertung nach Checklisten-Urteil, Muster, Richtung, Markt; Risiko-Limits (Tagesverlust, offene Trades); CSV-Export |
 | 0.36.0 | Reiter «Muster-Lexikon»: alle 13 Chartmuster animiert mit Regeln, Bestätigung, Einstieg, Stop, Ziel und Beispielen aus dem Chart, 13 Kerzenmuster, Begriffe, Suche; Trade-Checkliste (8 Fragen) im Lexikon und automatisch an jeder eingezeichneten Long-/Short-Position; automatisch erkannte Muster je in eigener Farbe mit Namensschild |
 | 0.35.0 | Chartmuster werden automatisch erkannt: Suche in den letzten 600 Kerzen, offene Funde blass im Chart, Liste mit Status im Muster-Menü, Klick öffnet die Prüfung; abschaltbar |

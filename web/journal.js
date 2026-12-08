@@ -49,10 +49,12 @@
     if (busy) return; busy = true; let ch = false;
     try {
       for (const t of S.journal.filter(ACT)) {
+        const was = t.status;
         if (t.sym === S.sym && C.candles.length) { if (C.live || C.demo) ch = walk(t, C.candles.slice(-1500)) || ch; t.px = C.candles[C.candles.length - 1].c; }
         else if (!C.demo && C.symOf(t.sym).src === 'binance') {
           for (let n = 0; n < 5 && ACT(t); n++) { const cs = await klines(t.sym, t.tChk); if (!cs || !cs.length) break; ch = walk(t, cs) || ch; t.px = cs[cs.length - 1].c; if (cs.length < 1000) break; }
         }
+        if (t.status !== was && window.__al && window.__al.opt('trade')) window.__al.fire('Papier-Trade ' + C.symOf(t.sym).n + ' ' + (t.dir > 0 ? 'Long' : 'Short') + ': ' + STT[t.status], DONE(t) ? 'Ergebnis ' + (t.r > 0 ? '+' : '') + t.r.toFixed(2) + ' R.' : t.status === 'open' ? 'Einstieg bei ' + C.fmt(t.e) + ' erreicht.' : 'Der Kurs lief zum Stop, bevor der Einstieg kam.');
       }
     } catch (e) { /* beim nächsten Durchlauf */ }
     busy = false; if (ch) touch(); else if (!$('pgJournal').hidden) render();
