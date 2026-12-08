@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.31.0';
+  const VERSION = '0.32.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -190,15 +190,23 @@
     return out;
   }
   function drawZones() {
-    const px = candles[candles.length - 1].c; ctx.font = '11px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    const px = candles[candles.length - 1].c, labels = [];
     for (const z of zones) {
       const y0 = Y(z.hi), y1 = Y(z.lo); if (y1 < 0 || y0 > ch) continue;
       const kind = z.vp ? (z.main ? 'POC, meistes Volumen' : 'Viel Volumen') : px > z.hi ? 'Unterstützung' : px < z.lo ? 'Widerstand' : 'Zone am Kurs';
       const col = z.vp ? '#f5c518' : px > z.hi ? '#00c853' : px < z.lo ? '#ff5252' : '#e8eaec';
       ctx.fillStyle = col; ctx.strokeStyle = col; ctx.globalAlpha = S.st.srA; ctx.fillRect(0, y0, cw, Math.max(2, y1 - y0));
       ctx.globalAlpha = Math.min(1, S.st.srA * 4); ctx.lineWidth = 1; const ym = Math.round((y0 + y1) / 2) + 0.5;
-      ctx.setLineDash(z.vp ? [] : [2, 3]); ctx.beginPath(); ctx.moveTo(0, ym); ctx.lineTo(cw, ym); ctx.stroke(); ctx.setLineDash([]);
-      ctx.globalAlpha = Math.min(1, S.st.srA * 6); ctx.fillText(kind + ' ' + fmt((z.lo + z.hi) / 2, 0) + (z.n ? ' · ' + z.n + '×' : ''), cw * 0.62, y0 - 1); ctx.globalAlpha = 1;
+      ctx.setLineDash(z.vp ? [] : [2, 3]); ctx.beginPath(); ctx.moveTo(0, ym); ctx.lineTo(cw, ym); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      labels.push({ y: ym, col, w: (z.vp ? 100 : 0) + (z.n || 0), t: kind + ' ' + fmt((z.lo + z.hi) / 2, 0) + (z.n ? ' · ' + z.n + '×' : '') });
+    }
+    // Beschriftung am linken Rand, die wichtigsten zuerst; was sich überdecken würde, bleibt weg
+    ctx.font = '11px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const used = [];
+    for (const l of labels.sort((p, q) => q.w - p.w)) {
+      if (l.y < 44 || l.y > ch - 8 || used.some((u) => Math.abs(u - l.y) < 15)) continue;
+      used.push(l.y); const w = ctx.measureText(l.t).width;
+      ctx.globalAlpha = 0.78; ctx.fillStyle = '#000'; ctx.fillRect(4, l.y - 7.5, w + 8, 15);
+      ctx.globalAlpha = Math.min(1, S.st.srA * 6); ctx.fillStyle = l.col; ctx.fillText(l.t, 8, l.y + 0.5); ctx.globalAlpha = 1;
     }
   }
   function calcInd() {

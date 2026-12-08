@@ -192,3 +192,6 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .hbar{height:10px;border-radius:5px;background:#0a101c;border:1px solid #1c2a44;overflow:hidden;margin-bottom:8px}
 .hbar div{height:100%;background:#f5a742;width:0}
 .scroll{overflow-x:auto}
+.side .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:901px){.bar{flex-wrap:wrap;height:auto;min-height:44px;gap:6px 10px;padding:6px 12px 6px 0;overflow:visible}.bar .grow{flex:1 0 0;min-width:0}}
+@media (max-width:700px){#pgSpot .cards{grid-template-columns:1fr}.ohlc{background:rgba(0,0,0,.62);padding:2px 4px;left:4px;top:4px}}
