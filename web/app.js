@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.9.0';
+  const VERSION = '0.10.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -473,6 +473,7 @@
     }
     if (S.assist) assess();
     const c = candles[hi], ch1 = (c.c - c.o) / c.o * 100;
+    if (!view.auto) { ctx.fillStyle = '#f5c518'; ctx.fillRect(cw + 1, ty + 1, AX - 2, TA - 2); ctx.fillStyle = '#000'; ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Auto', cw + AX / 2, ty + TA / 2); }
     $('ohlc').innerHTML = 'E <b>' + fmt(c.o) + '</b>H <b>' + fmt(c.h) + '</b>T <b>' + fmt(c.l) + '</b>S <b>' + fmt(c.c) + '</b>' +
       '<b>' + (ch1 >= 0 ? '+' : '') + ch1.toFixed(2) + ' %</b>Vol <b>' + fmt(c.v, 1) + '</b>' + (S.scheme !== 'einfach' ? VEC[c.k].n : '') +
       ('<br>' + EMAS.map((e, q) => !S.emaOn[e.id] || S.clean ? '' : '<span style="color:' + e.c + '">' + e.n + ' <b>' + (ema[q] && !isNaN(ema[q][hi]) ? fmt(ema[q][hi]) : '–') + '</b></span>').join('')) +
@@ -733,6 +734,7 @@
       if (touches.size === 2) { const q = pdist(); drag = null; pending = null; pinch = { d: q.d, w: view.barW, i: iAt(Math.min(q.x, cw)), x: Math.min(q.x, cw) }; cv.setPointerCapture(e.pointerId); return; }
     }
     const m = pos(e); mouse = m; cv.setPointerCapture(e.pointerId); range();
+    if (m.x >= cw && m.y >= ty && !view.auto) { view.auto = true; dirty = true; return; } // Feld «Auto» unten rechts
     if (m.x >= cw) { drag = { type: 'pscale', y: m.y, lo: view.pmin, hi: view.pmax }; view.auto = false; return; }
     if (m.x < cw && panes.some((p) => !p.min) && Math.abs(m.y - ch) <= 5) { drag = { type: 'split' }; return; }
     const hp = m.x < 190 && panes.find((p) => m.y >= p.top && m.y < p.top + 20);
@@ -777,6 +779,7 @@
       S.ph = Math.max(0.06, Math.min(0.7 / nO, (H - TA - m.y - nC * 20) / nO / (H - TA)));
     } else if (drag.type === 'pan') {
       view.right = drag.r - (m.x - drag.m.x) / view.barW;
+      if (view.auto && !drag.flat && Math.abs(m.y - drag.m.y) > 4) view.auto = false; // frei verschieben: Preisachse lösen
       if (!view.auto && !drag.flat) { const dp = (m.y - drag.m.y) / ch * (drag.hi - drag.lo); view.pmin = drag.lo + dp; view.pmax = drag.hi + dp; }
       clampView(); if (iAt(0) < 100) loadOlder();
     } else if (drag.type === 'pscale') {
