@@ -139,5 +139,5 @@
   document.querySelectorAll('#mapRng button').forEach((b) => b.addEventListener('click', () => { rng = b.dataset.r; ui(); draw(); }));
   window.addEventListener('resize', () => { if (!$('pgMap').hidden) draw(); });
   window.addEventListener('chartstudio-keys', () => { if (!$('pgMap').hidden && mode === 'stocks') loadStocks(); });
-  window.__map = { show, treemap, colour };
+  window.__map = { show, treemap, colour, coins: async () => { await loadCrypto(); return coins; } };
 })();

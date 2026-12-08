@@ -2,7 +2,7 @@
   'use strict';
   // Seitenleiste und die Seiten neben dem Chart: Fear & Greed, Bitcoin-ETF-Flows, Rechner.
   const C = window.__chart, $ = (id) => document.getElementById(id), EKEY = 'chartstudio.etf';
-  const PG = { chart: 'pgChart', map: 'pgMap', fng: 'pgFng', etf: 'pgEtf', calc: 'pgCalc' };
+  const PG = { chart: 'pgChart', map: 'pgMap', fng: 'pgFng', rainbow: 'pgRainbow', alt: 'pgAlt', etf: 'pgEtf', calc: 'pgCalc' };
   const MON = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
   const FNG = { 'Extreme Fear': 'Extreme Angst', Fear: 'Angst', Neutral: 'Neutral', Greed: 'Gier', 'Extreme Greed': 'Extreme Gier' };
 
@@ -11,7 +11,7 @@
     for (const k in PG) $(PG[k]).hidden = k !== pg;
     document.querySelectorAll('#side [data-pg]').forEach((b) => b.classList.toggle('on', b.dataset.pg === pg));
     C.S.page = pg; C.save();
-    if (pg === 'map') window.__map.show(); else if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') C.calcLoad();
+    if (pg === 'map') window.__map.show(); else if (pg === 'rainbow') window.__extra.rainbow(); else if (pg === 'alt') window.__extra.alt(); else if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') C.calcLoad();
   }
   document.querySelectorAll('#side [data-pg]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pg)));
   $('sideSet').addEventListener('click', () => $('setBtn').click());

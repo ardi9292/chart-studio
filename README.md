@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.21.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.22.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -29,6 +29,8 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
   Long-/Short-Position, Fixed-Range-Volumenprofil mit POC, Preisspanne, Freihand, Text.
 - Liquidations-Heatmap als eigener Tab (Schätzung aus Kurs und Volumen, keine Börsendaten).
 - Heatmap (Seitenleiste): Kacheln für Krypto (Grösse = Marktkapitalisierung; 24 Std, 7 Tage, 30 Tage, 1 Jahr) und 17 grosse US-Aktien nach Branche (Grösse = Handelsumsatz je Tag); Klick auf eine Kachel öffnet den Chart, wenn der Titel in der App ist.
+- Rainbow-Chart (Seitenleiste): Bitcoin-Wochenkurse auf logarithmischer Skala mit neun Farbbändern um eine Trendlinie; eigene Berechnung aus Binance-Kursen seit 2017.
+- Altcoin-Season-Index (Seitenleiste): Anteil der 50 grössten Coins, die in 90 oder 30 Tagen besser liefen als Bitcoin, als Tacho und Balkenliste; eigene Berechnung (Coin-Liste von CoinGecko, Kurse von Binance, eine Stunde zwischengespeichert).
 - Assistent: regelbasierte Bewertung eingezeichneter Trades (keine KI, keine Kosten).
 
 ## Datenquellen und Schlüssel
@@ -73,6 +75,7 @@ Die API-Schlüssel (Twelve Data, SoSoValue) werden **nicht** hochgeladen; sie bl
   Speicher-Zugriffe ohne Anmeldung abgelehnt), Abgleich im Browser mit nachgestellten Antworten, `wrangler deploy --dry-run`.
   **Nicht geprüft:** echter Cloudflare-Login und das automatische Anlegen des KV-Speichers beim Veröffentlichen.
 - Heatmap (0.20.0): Krypto mit echten Daten von CoinGecko geprüft; Aktien nur mit nachgestellten Antworten im Format von Twelve Data (echtes Format an Apple mit dem Probe-Schlüssel abgelesen).
+- Rainbow-Chart und Altcoin-Season-Index (0.22.0): mit echten Kursen geprüft (08.12.2026). Die Werte sind nicht mit den Seiten anderer Anbieter abgeglichen.
 - **Nicht geprüft:** Binance-Live-Strom (WebSocket; in der Entwicklungsumgebung gesperrt), Twelve Data mit eigenem Schlüssel
   für die anderen Titel, Installation als App und Bedienung auf einem echten Mac, Windows-PC und Handy
   (nur im nachgestellten Handy-Browser geprüft: App-Dateien laden, Zoom mit zwei Fingern), Start ohne Netz.
@@ -82,6 +85,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.22.0 | Neue Seiten Rainbow-Chart und Altcoin-Season-Index |
 | 0.21.0 | Fear & Greed als Tacho; Unterstützungs- und Widerstandszonen auch weiter weg vom Kurs: zu den fünf nächsten je Seite kommen die sechs stärksten entfernten |
 | 0.20.0 | Heatmap-Seite: Kacheln für Krypto (CoinGecko) und Aktien (Twelve Data), Farbe nach Gewinn oder Verlust |
 | 0.19.0 | KI-Assistent (Anthropic-API) entfernt, damit keine Kosten nach Verbrauch entstehen; ein allenfalls gespeicherter Schlüssel wird gelöscht |
