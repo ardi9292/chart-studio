@@ -1,0 +1,22 @@
+# Zugangsdaten und Schlüssel – gehören nie ins Repository
+.env
+.env.*
+*.key
+*.pem
+keys.json
+secrets.json
+secrets/
+config.local.*
+
+# Werkzeuge, Build- und Testausgaben
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.log
+
+# Betriebssystem und Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chart Studio</title>
+<meta name="claude:search" content="Chart Studio ist ein Kurs-Chart im Stil gängiger Trading-Plattformen für Bitcoin, Ethereum, Solana, Indizes und Tech-Aktien. Man wechselt Zeiteinheiten von 15 Minuten bis Woche, zeichnet Trendlinien, Kanäle, Zonen und Long-/Short-Positionen ein und schaltet EMA, RSI, Volumenprofil und eine geschätzte Liquidations-Heatmap zu. Dunkle Oberfläche mit Kerzen, deren Farbe die Stärke nach Volumen zeigt; ein Assistent bewertet eingezeichnete Trades nach festen Regeln.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <div class="logo" aria-hidden="true">₿</div>
+  <select id="sym" class="symsel" aria-label="Markt"></select><span id="ver" class="ver"></span>
+  <nav id="tfs" class="tfs" aria-label="Zeiteinheit">
+    <button data-tf="15m">15m</button>
+    <button data-tf="30m">30m</button>
+    <button data-tf="1h">1h</button>
+    <button data-tf="2h">2h</button>
+    <button data-tf="4h">4h</button>
+    <button data-tf="1d">Tag</button>
+    <button data-tf="1w">Woche</button>
+  </nav>
+  <label class="chk">Kerzen <select id="scheme"><option value="stark">Rot/Grün nach Stärke</option><option value="pvsra">Vektorfarben (PVSRA)</option><option value="einfach">Einfach</option></select></label>
+  <details id="emamenu" class="menu"><summary>EMA ▾</summary><div id="emalist" class="pop"></div></details>
+  <details id="indmenu" class="menu"><summary>Indikatoren ▾</summary><div class="pop">
+    <label><input type="checkbox" id="rsi" checked> Relative Strength Index (RSI 14)</label>
+    <label><input type="checkbox" id="macd"> MACD (12, 26, 9)</label>
+    <label><input type="checkbox" id="vp" checked> Volumenprofil (sichtbarer Bereich)</label>
+    <label><input type="checkbox" id="ribbon"> EMA-Ribbon (20 bis 55)</label>
+    <label><input type="checkbox" id="lv"> Marken: Tageseröffnung, Hoch/Tief Vortag und Vorwoche</label>
+    <div class="mh">Vektorkerzen (PVSRA) wählen Sie unter «Kerzen», Liquidationen als eigenen Tab. Funding Rate und Open Interest folgen mit der Live-Anbindung.</div>
+  </div></details>
+  <div class="grow"></div>
+  <div id="fng" class="fng"></div>
+  <button id="assistBtn" class="tb">Assistent</button>
+  <button id="setBtn" class="tb" title="Einstellungen: Schlüssel für Kurse und KI">⚙</button>
+  <div id="status" class="status" role="status">Lade …</div>
+</header>
+<nav id="tabs" class="tabs" aria-label="Tabs"></nav>
+<main class="main">
+  <aside id="tools" class="tools" aria-label="Zeichenwerkzeuge">
+    <button data-tool="cursor" title="Auswählen / Verschieben (Esc)">↖</button>
+    <button data-tool="line" title="Trendlinie">╱</button>
+    <button data-tool="ray" title="Strahl (nach rechts verlängert)">⟋</button>
+    <button data-tool="channel" title="Parallelkanal (Linie ziehen, dann Breite klicken)">⫽</button>
+    <button data-tool="path" title="Pfad mit Pfeil (Punkte klicken, Doppelklick oder Enter beendet)">↗</button>
+    <button data-tool="hline" title="Waagrechte Linie">―</button>
+    <button data-tool="vline" title="Senkrechte Linie">│</button>
+    <button data-tool="rect" title="Rechteck / Zone">▭</button>
+    <button data-tool="fib" title="Fibonacci-Retracement">≡</button>
+    <button data-tool="long" title="Long-Position: Einstieg, Ziel, Stop">▲</button>
+    <button data-tool="short" title="Short-Position: Einstieg, Ziel, Stop">▼</button>
+    <button data-tool="frvp" title="Fixed-Range-Volumenprofil: Bereich über die Kerzen ziehen, zeigt Profil und POC">▤</button>
+    <button data-tool="measure" title="Preisspanne messen">↕</button>
+    <button data-tool="brush" title="Freihand">✎</button>
+    <button data-tool="text" title="Text">T</button>
+    <div class="sep"></div>
+    <div id="swatches" class="swatches" aria-label="Farbe"></div>
+    <div class="sep"></div>
+    <button id="undo" title="Rückgängig (Ctrl+Z)">↶</button>
+    <button id="del" title="Auswahl löschen (Entf)">✕</button>
+    <button id="clear" title="Alle Zeichnungen löschen (zweimal klicken)">🗑</button>
+  </aside>
+  <section id="wrap" class="wrap">
+    <canvas id="cv"></canvas>
+    <div id="ohlc" class="ohlc"></div>
+    <input id="txt" class="txt" type="text" maxlength="80" placeholder="Text, Enter" hidden>
+  </section>
+  <aside id="assist" class="assist" hidden>
+    <div id="assistBody"></div>
+    <label class="risk">Risiko je Trade <input id="risk" type="number" min="1" step="10"></label>
+    <p class="note">Regelbasierte Hinweise aus EMA, RSI, ATR und Volumenprofil. Keine Anlageberatung.</p>
+    <h3>KI fragen</h3>
+    <textarea id="aiQ" rows="3" placeholder="Frage zum Chart oder zum eingezeichneten Trade (leer = allgemeine Einschätzung)"></textarea>
+    <button id="aiBtn" class="tb">KI fragen</button>
+    <p class="note">Sendet Kurse, Indikatoren und Ihre Zeichnungen dieses Charts an Anthropic. Jede Anfrage kostet einige Rappen.</p>
+    <div id="aiOut" class="aiout" aria-live="polite"></div>
+  </aside>
+</main>
+<dialog id="settings" class="dlg">
+  <form id="setForm">
+    <h2>Einstellungen</h2>
+    <label>Twelve-Data-Schlüssel (Kurse für Aktien und Indizes)<input id="ktd" type="password" autocomplete="off"></label>
+    <label>Anthropic-API-Schlüssel (KI-Assistent)<input id="kai" type="password" autocomplete="off"></label>
+    <p class="note">Die Schlüssel werden nur in diesem Browser gespeichert und nur an den jeweiligen Anbieter gesendet. Auf einem fremden Gerät nicht eintragen.</p>
+    <div class="row"><button type="button" id="setCancel" class="tb">Abbrechen</button><button type="submit" class="tb on">Speichern</button></div>
+  </form>
+</dialog>
+<footer id="legend" class="legend"></footer>
+<script src="app.js"></script>
+</body>
+</html>

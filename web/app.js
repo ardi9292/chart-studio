@@ -1,0 +1,978 @@
+'use strict';
+(function () {
+  const VERSION = '0.6.0';
+  const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
+  const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
+  const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
+  const WS = 'wss://stream.binance.com:9443/ws/';
+  const COLORS = ['#f5c518', '#ffffff', '#2979ff', '#00e676', '#ff1744', '#d500f9'];
+  // Vektorkerzen (PVSRA): Index = Klasse
+  const VEC = [
+    { c: '#b8bcc2', n: 'Normal steigend' },
+    { c: '#5d6269', n: 'Normal fallend' },
+    { c: '#2979ff', n: 'Vektor steigend, Volumen ≥ 150 %' },
+    { c: '#d500f9', n: 'Vektor fallend, Volumen ≥ 150 %' },
+    { c: '#00e676', n: 'Klimax steigend, Volumen ≥ 200 %' },
+    { c: '#ff1744', n: 'Klimax fallend, Volumen ≥ 200 %' }
+  ];
+  // Farbschemata der Kerzen, Index = Klasse wie VEC
+  const SCH = {
+    stark: ['#7fb0a9', '#c9908f', '#1fd18a', '#f4605d', '#00e676', '#ff4040'],
+    pvsra: VEC.map((v) => v.c),
+    einfach: ['#26a69a', '#ef5350', '#26a69a', '#ef5350', '#26a69a', '#ef5350']
+  };
+  // d = aus Tageskerzen berechnet (Tages-EMA), sonst aus der gewählten Zeiteinheit
+  const EMAS = [
+    { p: 30, d: 1, c: '#2962ff' }, { p: 50, d: 1, c: '#ff9800' }, { p: 100, d: 1, c: '#9c27b0' }, { p: 200, d: 1, c: '#e53935' },
+    { p: 9, d: 0, c: '#00e5ff' }, { p: 21, d: 0, c: '#ffee58' }, { p: 30, d: 0, c: '#82b1ff' }, { p: 50, d: 0, c: '#ffcc80' }, { p: 100, d: 0, c: '#ce93d8' }, { p: 200, d: 0, c: '#ef9a9a' }
+  ];
+  EMAS.forEach((e) => { e.id = (e.d ? 'd' : 'e') + e.p; e.n = (e.d ? 'Tages-EMA ' : 'EMA ') + e.p; });
+  const SYMS = [
+    { id: 'BTCUSDT', n: 'Bitcoin', g: 'Krypto', src: 'binance', base: 96000 }, { id: 'ETHUSDT', n: 'Ethereum', g: 'Krypto', src: 'binance', base: 3600 }, { id: 'SOLUSDT', n: 'Solana', g: 'Krypto', src: 'binance', base: 180 },
+    { id: 'NDX', n: 'Nasdaq 100 (ETF QQQ)', g: 'Indizes', src: 'td', td: 'QQQ', base: 520 }, { id: 'SPX', n: 'S&P 500 (ETF SPY)', g: 'Indizes', src: 'td', td: 'SPY', base: 600 },
+    { id: 'NVDA', src: 'td', td: 'NVDA', n: 'Nvidia', g: 'Aktien', base: 140 }, { id: 'MSFT', src: 'td', td: 'MSFT', n: 'Microsoft', g: 'Aktien', base: 430 }, { id: 'GOOGL', src: 'td', td: 'GOOGL', n: 'Alphabet', g: 'Aktien', base: 190 }, { id: 'AAPL', src: 'td', td: 'AAPL', n: 'Apple', g: 'Aktien', base: 230 },
+    { id: 'AMZN', src: 'td', td: 'AMZN', n: 'Amazon', g: 'Aktien', base: 210 }, { id: 'META', src: 'td', td: 'META', n: 'Meta', g: 'Aktien', base: 600 }, { id: 'TSLA', src: 'td', td: 'TSLA', n: 'Tesla', g: 'Aktien', base: 350 }
+  ];
+  const TDI = { '15m': '15min', '30m': '30min', '1h': '1h', '2h': '2h', '4h': '4h', '1d': '1day', '1w': '1week' };
+  const KEYS = { td: '', ai: '' };
+  try { Object.assign(KEYS, JSON.parse(localStorage.getItem('chartstudio.keys') || '{}')); } catch (e) { /* ohne Speicher */ }
+  const symOf = (id) => SYMS.find((x) => x.id === id) || SYMS[0];
+  const LEV = [[10, 1], [25, 1], [50, 0.7], [100, 0.5]];
+  const RSI_N = 14;
+  const NEED = { channel: 3, path: Infinity };
+  const FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+  const AX = 78, TA = 26, KEY = 'btcchart.v1';
+  const DEMO = /[?&]demo\b/.test(location.search);
+
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap');
+  let W = 0, H = 0, cw = 0, ch = 0;
+  let candles = [], gen = 0, ws = null, loadingOld = false, noMore = false, demo = false;
+  const S = { tabs: [{ name: '', sym: 'BTCUSDT', tf: '15m', drawings: [] }], active: 0, scheme: 'stark', vp: true, emaOn: { d30: true, d50: true, d100: true, d200: true }, rsi: true, macd: false, lv: false, ribbon: false, assist: false, risk: 100, color: 0 };
+  const tab = () => S.tabs[S.active];
+  Object.defineProperty(S, 'sym', { get: () => tab().sym, set: (v) => { tab().sym = v; } });
+  Object.defineProperty(S, 'tf', { get: () => tab().tf, set: (v) => { tab().tf = v; } });
+  Object.defineProperty(S, 'drawings', { get: () => tab().drawings, set: (v) => { tab().drawings = v; } });
+  const colOf = (c) => SCH[S.scheme][c.k];
+  let daily = [], ema = [], rsi = [], rh = 0, ty = 0, atr = NaN, poc = NaN, liq = [], liqKey = '', heatCv = null, pollT = 0, ph = 0, macdL = [], macdS = [], rib = [], levels = [];
+  const RIB = [20, 25, 30, 35, 40, 45, 50, 55];
+  const view = { right: 0, barW: 8, auto: true, pmin: 0, pmax: 1 };
+  let tool = 'cursor', sel = null, drag = null, pending = null, mouse = null, undo = [], dirty = true;
+
+  // ---------- Speicher ----------
+  function load() {
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!o) return;
+      const okTab = (t) => t && TF[t.tf] && Array.isArray(t.drawings);
+      if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
+      else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
+      if (SCH[o.scheme]) S.scheme = o.scheme;
+      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.macd = !!o.macd; S.lv = !!o.lv; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
+      if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
+      S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
+    } catch (e) { /* ohne Speicher weiter */ }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* voll oder gesperrt */ } }
+  function pushUndo() { undo.push(JSON.stringify(S.drawings)); if (undo.length > 100) undo.shift(); }
+
+  // ---------- Format ----------
+  function fmt(p, d) {
+    const s = p.toFixed(d == null ? 2 : d).split('.');
+    s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '’');
+    return s.join('.');
+  }
+  const z = (n) => (n < 10 ? '0' : '') + n;
+  const big = () => S.tf === '1d' || S.tf === '1w';
+  function fmtTime(t, full, day) {
+    const d = new Date(t), dm = z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.', hm = z(d.getHours()) + ':' + z(d.getMinutes());
+    if (full) return dm + d.getFullYear() + (big() ? '' : ' ' + hm);
+    if (big() || day) return d.getDate() === 1 || d.getMonth() === 0 && d.getDate() < 3 ? dm + String(d.getFullYear()).slice(2) : dm;
+    return d.getHours() === 0 && d.getMinutes() === 0 ? dm : hm;
+  }
+
+  // ---------- Vektorkerzen ----------
+  function classify(from) {
+    for (let i = Math.max(0, from); i < candles.length; i++) {
+      const c = candles[i], up = c.c >= c.o;
+      let k = up ? 0 : 1;
+      if (i >= 10) {
+        let sum = 0, maxSV = 0;
+        for (let j = i - 10; j < i; j++) { const b = candles[j]; sum += b.v; maxSV = Math.max(maxSV, (b.h - b.l) * b.v); }
+        const av = sum / 10, sv = (c.h - c.l) * c.v;
+        if (av > 0 && (c.v >= 2 * av || sv >= maxSV)) k = up ? 4 : 5;
+        else if (av > 0 && c.v >= 1.5 * av) k = up ? 2 : 3;
+      }
+      c.k = k;
+    }
+    calcInd(); calcLiq();
+  }
+  function emaOf(v, p) {
+    const out = new Float64Array(v.length).fill(NaN);
+    if (v.length < p) return out;
+    let e = 0; for (let i = 0; i < p; i++) e += v[i];
+    e /= p; out[p - 1] = e;
+    const k = 2 / (p + 1);
+    for (let i = p; i < v.length; i++) { e = v[i] * k + e * (1 - k); out[i] = e; }
+    return out;
+  }
+  function calcInd() {
+    const n = candles.length;
+    rsi = new Float64Array(n).fill(NaN);
+    let g = 0, l = 0;
+    for (let i = 1; i < n; i++) {
+      const d = candles[i].c - candles[i - 1].c, u = Math.max(d, 0), dn = Math.max(-d, 0);
+      if (i <= RSI_N) { g += u; l += dn; if (i < RSI_N) continue; g /= RSI_N; l /= RSI_N; }
+      else { g = (g * (RSI_N - 1) + u) / RSI_N; l = (l * (RSI_N - 1) + dn) / RSI_N; }
+      rsi[i] = l ? 100 - 100 / (1 + g / l) : 100;
+    }
+    let tr = 0; atr = NaN;
+    for (let i = 1; i < n; i++) {
+      const c = candles[i], pc = candles[i - 1].c, t = Math.max(c.h - c.l, Math.abs(c.h - pc), Math.abs(c.l - pc));
+      if (i <= 14) { tr += t; if (i === 14) atr = tr / 14; } else atr = (atr * 13 + t) / 14;
+    }
+    const D = S.tf === '1d' ? candles : daily, cl = candles.map((c) => c.c);
+    // MACD 12/26/9
+    const e12 = emaOf(cl, 12), e26 = emaOf(cl, 26);
+    macdL = new Float64Array(n).fill(NaN); macdS = new Float64Array(n).fill(NaN);
+    for (let i = 25; i < n; i++) macdL[i] = e12[i] - e26[i];
+    if (n > 34) { const sg = emaOf(Array.from(macdL.subarray(25)), 9); for (let i = 0; i < sg.length; i++) macdS[i + 25] = sg[i]; }
+    rib = S.ribbon ? RIB.map((p) => emaOf(cl, p)) : [];
+    // Marken: Tageseröffnung, Hoch/Tief von Vortag und Vorwoche
+    levels = [];
+    if (S.lv && n) {
+      let days = S.tf === '1d' ? candles : daily;
+      if (!days.length && iv() < 864e5) {
+        days = [];
+        for (const c of candles) {
+          const t = Math.floor(c.t / 864e5) * 864e5, d = days[days.length - 1];
+          if (d && d.t === t) { d.h = Math.max(d.h, c.h); d.l = Math.min(d.l, c.l); d.c = c.c; } else days.push({ t, o: c.o, h: c.h, l: c.l, c: c.c });
+        }
+      }
+      const m = days.length;
+      if (m > 1) {
+        levels.push({ n: 'Tageseröffnung', p: days[m - 1].o, c: '#e8eaec' }, { n: 'Vortag Hoch', p: days[m - 2].h, c: '#69f0ae' }, { n: 'Vortag Tief', p: days[m - 2].l, c: '#ff8a80' });
+        const wk = (t) => Math.floor((t / 864e5 + 3) / 7), cur = wk(days[m - 1].t);
+        let hi = -Infinity, lo = Infinity;
+        for (let i = m - 1; i >= 0 && wk(days[i].t) >= cur - 1; i--) if (wk(days[i].t) === cur - 1) { hi = Math.max(hi, days[i].h); lo = Math.min(lo, days[i].l); }
+        if (isFinite(hi)) levels.push({ n: 'Vorwoche Hoch', p: hi, c: '#00e676' }, { n: 'Vorwoche Tief', p: lo, c: '#ff4040' });
+      }
+    }
+    let dcl = null;
+    if (D.length) { dcl = D.map((c) => c.c); if (n && candles[n - 1].t >= D[D.length - 1].t) dcl[dcl.length - 1] = candles[n - 1].c; }
+    ema = EMAS.map((e) => {
+      if (!e.d) return emaOf(cl, e.p);
+      // Tages-EMA; ohne Tagesdaten (Demo): gleiche Dauer in Kerzen der Zeiteinheit
+      if (!dcl) return emaOf(cl, Math.max(2, Math.round(e.p * 864e5 / iv())));
+      const ed = emaOf(dcl, e.p), out = new Float64Array(n).fill(NaN);
+      let j = 0;
+      for (let i = 0; i < n; i++) { // Tageskerze suchen, in der die Kerze schliesst (auch über Wochenenden hinweg)
+        const tc = candles[i].t + iv() - 1;
+        while (j < D.length - 1 && D[j + 1].t <= tc) j++;
+        if (D[j].t > tc || j < 1 || isNaN(ed[j - 1])) continue;
+        out[i] = ed[j - 1] + (ed[j] - ed[j - 1]) * Math.min(1, (tc - D[j].t) / 864e5);
+      }
+      return out;
+    });
+  }
+  // Geschätzte Liquidationszonen: Einstiege je Kerze mit Hebel 10/25/50/100, gewichtet mit dem Volumen
+  function calcLiq() {
+    const n = candles.length, key = !tab().heat || !n ? '' : S.sym + S.tf + n + '/' + candles[0].t;
+    if (key === liqKey) return;
+    liqKey = key; liq = [];
+    if (!key) return;
+    for (let j = Math.max(0, n - 3000); j < n - 1; j++) {
+      const c = candles[j];
+      for (const [L, w] of LEV) for (const sd of [-1, 1]) {
+        const p = c.c * (1 + sd / L);
+        let e = n;
+        for (let k = j + 1; k < n; k++) if (sd < 0 ? candles[k].l <= p : candles[k].h >= p) { e = k; break; }
+        liq.push({ j, e, p, sd, w: w * c.v });
+      }
+    }
+  }
+
+  // ---------- Daten ----------
+  const row = (r) => ({ t: +r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5], k: 0 });
+  async function fetchTd(tf, endTime) {
+    if (!KEYS.td) throw new Error('nokey');
+    const p2 = (n) => (n < 10 ? '0' : '') + n, d = endTime ? new Date(endTime) : null;
+    const end = d ? '&end_date=' + encodeURIComponent(d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ':00') : '';
+    const r = await fetch('https://api.twelvedata.com/time_series?symbol=' + symOf(S.sym).td + '&interval=' + TDI[tf] + '&outputsize=1000&timezone=UTC&order=ASC' + end + '&apikey=' + encodeURIComponent(KEYS.td));
+    const j = await r.json();
+    if (j.status === 'error' || !Array.isArray(j.values)) throw new Error(j.message || 'Twelve Data: keine Daten');
+    return j.values.map((v) => {
+      const m = /^(\d+)-(\d+)-(\d+)(?: (\d+):(\d+))?/.exec(v.datetime);
+      return { t: Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)), o: +v.open, h: +v.high, l: +v.low, c: +v.close, v: +v.volume || 0, k: 0 };
+    });
+  }
+  async function fetchKlines(tf, endTime) {
+    if (symOf(S.sym).src === 'td') return fetchTd(tf, endTime);
+    let err;
+    for (const base of REST) {
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 8000);
+      try {
+        const r = await fetch(base + '/api/v3/klines?symbol=' + S.sym + '&interval=' + tf + '&limit=1000' + (endTime ? '&endTime=' + endTime : ''), { signal: ac.signal });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return (await r.json()).map(row);
+      } catch (e) { err = e; } finally { clearTimeout(to); }
+    }
+    throw err;
+  }
+  function demoData(tf) {
+    const iv = TF[tf], n = 1500, out = [];
+    const sy = symOf(S.sym), sc = sy.base / 96000;
+    let seed = 42 + S.sym.length * 7 + S.sym.charCodeAt(0) * 131 + S.sym.charCodeAt(1), p = sy.base;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const t0 = Math.floor(Date.now() / iv) * iv - (n - 1) * iv, vol = Math.sqrt(iv / 9e5);
+    for (let i = 0; i < n; i++) {
+      const spike = rnd() < 0.06 ? 2 + rnd() * 3 : rnd() < 0.1 ? 1.5 : 1;
+      const o = p, c = Math.max(o * 0.5, o + (rnd() - 0.49) * 180 * vol * spike * sc);
+      const h = Math.max(o, c) + rnd() * 70 * vol * sc, l = Math.min(o, c) - rnd() * 70 * vol * sc;
+      out.push({ t: t0 + i * iv, o, h, l, c, v: (60 + rnd() * 80) * spike * vol, k: 0 });
+      p = c;
+    }
+    return out;
+  }
+  function status(t, warn) { const s = $('status'); s.textContent = t; s.classList.toggle('warn', !!warn); }
+  async function loadTf(tf) {
+    const g = ++gen;
+    S.tf = tf; save(); noMore = false; candles = []; renderTabs();
+    if (ws) { ws.onclose = null; ws.close(); ws = null; }
+    document.querySelectorAll('#tfs button').forEach((b) => b.classList.toggle('on', b.dataset.tf === tf));
+    status('Lade …');
+    let data;
+    let dd = [];
+    const src = symOf(S.sym).src; let why = '';
+    clearInterval(pollT);
+    try { if (DEMO) throw new Error('demo'); [data, dd] = await Promise.all([fetchKlines(tf), tf === '1d' ? [] : fetchKlines('1d')]); demo = false; }
+    catch (e) { data = demoData(tf); demo = true; why = e.message === 'nokey' ? 'Twelve-Data-Schlüssel fehlt (Einstellungen ⚙)' : src === 'td' && e.message !== 'demo' ? 'Twelve Data: ' + e.message : 'keine Verbindung zur Börse'; }
+    if (g !== gen) return;
+    daily = dd; candles = data; classify(0); renderTabs();
+    view.right = candles.length - 1 + 10; view.auto = true;
+    $('sym').value = S.sym;
+    if (demo) status('Demo-Daten – ' + why, true);
+    else if (src === 'td') { status('Twelve Data · Aktualisierung alle 5 Min'); pollT = setInterval(() => refreshTd(g), 3e5); }
+    else { status('Live · Binance'); connect(tf, g); }
+    dirty = true;
+  }
+  function connect(tf, g) {
+    try { ws = new WebSocket(WS + S.sym.toLowerCase() + '@kline_' + tf); } catch (e) { return; }
+    ws.onmessage = (m) => {
+      if (g !== gen) return;
+      const k = JSON.parse(m.data).k; if (!k) return;
+      const c = { t: k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c, v: +k.v, k: 0 }, last = candles[candles.length - 1];
+      if (last && last.t === c.t) candles[candles.length - 1] = c;
+      else if (!last || c.t > last.t) { candles.push(c); if (view.right >= candles.length - 2) view.right += 1; }
+      classify(candles.length - 1); status('Live · Binance'); dirty = true;
+    };
+    ws.onclose = () => { if (g !== gen) return; status('Verbindung unterbrochen – neuer Versuch …', true); setTimeout(() => { if (g === gen) connect(tf, g); }, 3000); };
+  }
+  async function refreshTd(g) {
+    if (g !== gen || document.hidden) return;
+    try {
+      const nw = await fetchTd(S.tf); if (g !== gen || !nw.length) return;
+      const first = nw[0].t, keep = candles.filter((c) => c.t < first), stick = view.right >= candles.length - 2, add = keep.length + nw.length - candles.length;
+      candles = keep.concat(nw); classify(0); if (stick) view.right += add; dirty = true;
+    } catch (e) { /* nächster Versuch in 5 Min */ }
+  }
+  async function loadOlder() {
+    if (loadingOld || noMore || demo || !candles.length) return;
+    loadingOld = true; const g = gen;
+    try {
+      const old = await fetchKlines(S.tf, candles[0].t - 1);
+      if (g === gen) {
+        if (!old.length) noMore = true;
+        else { candles = old.concat(candles); classify(0); view.right += old.length; dirty = true; }
+      }
+    } catch (e) { /* später erneut */ }
+    loadingOld = false;
+  }
+
+  // ---------- Koordinaten ----------
+  const iv = () => TF[S.tf];
+  function tToI(t) {
+    const n = candles.length; if (!n) return 0;
+    if (t >= candles[n - 1].t) return n - 1 + (t - candles[n - 1].t) / iv();
+    if (t <= candles[0].t) return (t - candles[0].t) / iv();
+    let a = 0, b = n - 1;
+    while (b - a > 1) { const m = (a + b) >> 1; if (candles[m].t <= t) a = m; else b = m; }
+    return a + (t - candles[a].t) / (candles[b].t - candles[a].t);
+  }
+  function iToT(i) {
+    const n = candles.length; if (!n) return 0;
+    if (i >= n - 1) return candles[n - 1].t + (i - (n - 1)) * iv();
+    if (i <= 0) return candles[0].t + i * iv();
+    const a = Math.floor(i); return candles[a].t + (i - a) * (candles[a + 1].t - candles[a].t);
+  }
+  const X = (i) => cw - (view.right - i) * view.barW;
+  const iAt = (x) => view.right - (cw - x) / view.barW;
+  function range() {
+    if (!view.auto) return view;
+    let lo = Infinity, hi = -Infinity;
+    const a = Math.max(0, Math.floor(iAt(0))), b = Math.min(candles.length - 1, Math.ceil(iAt(cw)));
+    for (let i = a; i <= b; i++) { lo = Math.min(lo, candles[i].l); hi = Math.max(hi, candles[i].h); }
+    if (!isFinite(lo)) { lo = 0; hi = 1; }
+    const pad = (hi - lo || 1) * 0.08;
+    view.pmin = lo - pad * 2.6; view.pmax = hi + pad; // unten Platz fürs Volumen
+    return view;
+  }
+  const Y = (p) => (view.pmax - p) / (view.pmax - view.pmin) * ch;
+  const pAt = (y) => view.pmax - y / ch * (view.pmax - view.pmin);
+  const toPt = (m) => ({ t: iToT(iAt(m.x)), p: pAt(m.y) });
+  const px = (pt) => ({ x: X(tToI(pt.t)), y: Y(pt.p) });
+
+  // ---------- Zeichnen ----------
+  function resize() {
+    const r = wrap.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    W = Math.max(200, r.width); H = Math.max(150, r.height); cw = W - AX; ch = H - TA;
+    cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+    ctx.setTransform(d, 0, 0, d, 0, 0); dirty = true;
+  }
+  function niceStep(raw) {
+    const e = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / e;
+    return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * e;
+  }
+  function label(x, y, text, bg, fg, align) {
+    ctx.font = '12px Inter,"Segoe UI",sans-serif';
+    const w = ctx.measureText(text).width + 10;
+    const lx = align === 'center' ? Math.min(Math.max(x - w / 2, 0), cw - w) : x;
+    ctx.fillStyle = bg; ctx.fillRect(lx, y - 9, align === 'center' ? w : AX, 18);
+    ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, lx + 5, y + 0.5);
+  }
+  function draw() {
+    dirty = false;
+    const np = (S.rsi ? 1 : 0) + (S.macd ? 1 : 0);
+    ph = np ? Math.round((H - TA) * (np > 1 ? 0.17 : 0.22)) : 0; rh = ph * np; ch = H - TA - rh; ty = ch + rh;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (!candles.length) return;
+    range();
+    const n = candles.length, a = Math.max(0, Math.floor(iAt(0)) - 1), b = Math.min(n - 1, Math.ceil(iAt(cw)) + 1);
+    ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.lineWidth = 1;
+
+    // Raster + Preisachse
+    const step = niceStep((view.pmax - view.pmin) / Math.max(2, ch / 56));
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    for (let p = Math.ceil(view.pmin / step) * step; p < view.pmax; p += step) {
+      const y = Math.round(Y(p)) + 0.5;
+      ctx.strokeStyle = '#1d2124'; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+      ctx.fillStyle = '#aab2b8'; ctx.fillText(fmt(p, step < 1 ? 2 : 0), cw + 6, y);
+    }
+    // Zeitachse
+    const k = Math.max(1, Math.ceil(90 / view.barW)); ctx.textAlign = 'center';
+    for (let i = Math.ceil(a / k) * k; i <= b; i += k) {
+      const x = Math.round(X(i)) + 0.5;
+      ctx.strokeStyle = '#1d2124'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ty); ctx.stroke();
+      ctx.fillStyle = '#aab2b8'; ctx.fillText(fmtTime(candles[i].t, false, k * iv() >= 864e5), x, ty + TA / 2);
+    }
+
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cw, ch); ctx.clip();
+    if (tab().heat) drawHeat(a);
+    if (S.vp) profile(a, b); else poc = NaN;
+    // Volumen + Kerzen
+    let vmax = 0; for (let i = a; i <= b; i++) vmax = Math.max(vmax, candles[i].v);
+    const bw = Math.max(1, Math.floor(view.barW * 0.72)), vh = ch * 0.16;
+    for (let i = a; i <= b; i++) {
+      const c = candles[i], up = c.c >= c.o, x = Math.round(X(i));
+      const col = colOf(c);
+      ctx.fillStyle = col; ctx.globalAlpha = 0.45;
+      const h = vmax ? c.v / vmax * vh : 0; ctx.fillRect(x - bw / 2, ch - h, bw, h);
+      ctx.globalAlpha = 1;
+      const yh = Y(c.h), yl = Y(c.l), yo = Y(c.o), yc = Y(c.c);
+      ctx.fillRect(x - 0.5, yh, 1, Math.max(1, yl - yh));
+      ctx.fillRect(x - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo)));
+    }
+    EMAS.forEach((e, q) => {
+      const v = ema[q]; if (!v || !S.emaOn[e.id]) return;
+      ctx.strokeStyle = e.c; ctx.lineWidth = e.d ? 2.5 : 1.3; ctx.beginPath();
+      let on = false;
+      for (let i = a; i <= b; i++) { if (isNaN(v[i])) continue; if (on) ctx.lineTo(X(i), Y(v[i])); else { ctx.moveTo(X(i), Y(v[i])); on = true; } }
+      ctx.stroke();
+    });
+    rib.forEach((v, q) => {
+      ctx.strokeStyle = 'hsl(' + (190 - q * 22) + ',85%,60%)'; ctx.lineWidth = 1; ctx.beginPath(); let on = false;
+      for (let i = a; i <= b; i++) { if (isNaN(v[i])) continue; if (on) ctx.lineTo(X(i), Y(v[i])); else { ctx.moveTo(X(i), Y(v[i])); on = true; } }
+      ctx.stroke();
+    });
+    ctx.font = '11px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    for (const lv of levels) {
+      const y = Math.round(Y(lv.p)) + 0.5;
+      ctx.strokeStyle = lv.c; ctx.fillStyle = lv.c; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillText(lv.n + ' ' + fmt(lv.p), 8, y - 2);
+    }
+    // Zeichnungen
+    for (const d of S.drawings) drawShape(d, d === sel);
+    if (drag && drag.type === 'draw') drawShape(drag.d, true);
+    if (pending) drawShape(pending, true);
+    ctx.restore();
+
+    // letzter Preis
+    const last = candles[n - 1], ly = Y(last.c), lc = colOf(last);
+    if (ly > 0 && ly < ch) {
+      ctx.strokeStyle = lc; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(0, Math.round(ly) + 0.5); ctx.lineTo(cw, Math.round(ly) + 0.5); ctx.stroke(); ctx.setLineDash([]);
+      label(cw, ly, fmt(last.c), lc, '#0e0e0d');
+    }
+    // Achsenrahmen
+    ctx.strokeStyle = '#3a4248'; ctx.beginPath(); ctx.moveTo(cw + 0.5, 0); ctx.lineTo(cw + 0.5, H); ctx.moveTo(0, ch + 0.5); ctx.lineTo(W, ch + 0.5); ctx.moveTo(0, ty + 0.5); ctx.lineTo(W, ty + 0.5); ctx.stroke();
+    if (S.rsi) drawRsi(a, b, ch, ph);
+    if (S.macd) { const top = ch + (S.rsi ? ph : 0); if (S.rsi) { ctx.beginPath(); ctx.moveTo(0, top + 0.5); ctx.lineTo(W, top + 0.5); ctx.stroke(); } drawMacd(a, b, top, ph); }
+
+    // Fadenkreuz
+    let hi = n - 1;
+    if (mouse && mouse.x < cw && mouse.y < ty) {
+      const i = Math.round(iAt(mouse.x)), x = Math.round(X(i)) + 0.5, y = Math.round(mouse.y) + 0.5;
+      ctx.strokeStyle = '#6f777d'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ty); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); ctx.setLineDash([]);
+      if (mouse.y < ch) label(cw, y, fmt(pAt(mouse.y)), '#e8eaec', '#0e0e0d');
+      label(x, ty + TA / 2, fmtTime(iToT(i), true), '#e8eaec', '#0e0e0d', 'center');
+      if (i >= 0 && i < n) hi = i;
+    }
+    if (S.assist) assess();
+    const c = candles[hi], ch1 = (c.c - c.o) / c.o * 100;
+    $('ohlc').innerHTML = 'E <b>' + fmt(c.o) + '</b>H <b>' + fmt(c.h) + '</b>T <b>' + fmt(c.l) + '</b>S <b>' + fmt(c.c) + '</b>' +
+      '<b>' + (ch1 >= 0 ? '+' : '') + ch1.toFixed(2) + ' %</b>Vol <b>' + fmt(c.v, 1) + '</b>' + (S.scheme !== 'einfach' ? VEC[c.k].n : '') +
+      ('<br>' + EMAS.map((e, q) => !S.emaOn[e.id] ? '' : '<span style="color:' + e.c + '">' + e.n + ' <b>' + (ema[q] && !isNaN(ema[q][hi]) ? fmt(ema[q][hi]) : '–') + '</b></span>').join('')) +
+      (S.rsi ? '<span style="color:#b388ff">RSI ' + RSI_N + ' <b>' + (isNaN(rsi[hi]) ? '–' : rsi[hi].toFixed(1)) + '</b></span>' : '');
+  }
+  // Volumenprofil des sichtbaren Bereichs (Näherung: Volumen jeder Kerze gleichmässig auf ihre Spanne verteilt)
+  function profile(a, b) {
+    const rows = Math.max(10, Math.floor(ch / 6)), buy = new Float64Array(rows), sell = new Float64Array(rows), span = view.pmax - view.pmin;
+    for (let i = Math.max(0, a); i <= b; i++) {
+      const c = candles[i], arr = c.c >= c.o ? buy : sell;
+      const r0 = Math.max(0, Math.floor((view.pmax - c.h) / span * rows)), r1 = Math.min(rows - 1, Math.floor((view.pmax - c.l) / span * rows));
+      if (r1 < r0) continue;
+      const part = c.v / (r1 - r0 + 1);
+      for (let r = r0; r <= r1; r++) arr[r] += part;
+    }
+    let max = 0, pr = 0; for (let r = 0; r < rows; r++) if (buy[r] + sell[r] > max) { max = buy[r] + sell[r]; pr = r; }
+    poc = max ? view.pmax - (pr + 0.5) / rows * span : NaN;
+    if (!max) return;
+    const rh = ch / rows, full = cw * 0.3;
+    ctx.globalAlpha = 0.8;
+    for (let r = 0; r < rows; r++) {
+      const wb = buy[r] / max * full, wsl = sell[r] / max * full, y = r * rh;
+      ctx.fillStyle = '#26a69a'; ctx.fillRect(cw - wb, y, wb, Math.max(1, rh - 1));
+      ctx.fillStyle = '#c2185b'; ctx.fillRect(cw - wb - wsl, y, wsl, Math.max(1, rh - 1));
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawRsi(a, b, top, h) {
+    const y0 = top + 4, hh = h - 8, RY = (v) => y0 + (100 - v) / 100 * hh;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top + 1, cw, h - 1); ctx.clip();
+    ctx.fillStyle = 'rgba(179,136,255,0.08)'; ctx.fillRect(0, RY(70), cw, RY(30) - RY(70));
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#6f777d'; ctx.lineWidth = 1;
+    for (const v of [30, 50, 70]) { const y = Math.round(RY(v)) + 0.5; ctx.globalAlpha = v === 50 ? 0.4 : 1; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#b388ff'; ctx.lineWidth = 1.4; ctx.beginPath();
+    let on = false;
+    for (let i = Math.max(0, a); i <= b; i++) { if (isNaN(rsi[i])) continue; if (on) ctx.lineTo(X(i), RY(rsi[i])); else { ctx.moveTo(X(i), RY(rsi[i])); on = true; } }
+    ctx.stroke(); ctx.restore();
+    ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#aab2b8';
+    for (const v of [30, 50, 70]) ctx.fillText(String(v), cw + 6, RY(v));
+    const last = rsi[candles.length - 1];
+    if (!isNaN(last)) label(cw, RY(last), last.toFixed(1), '#b388ff', '#000');
+    ctx.fillStyle = '#aab2b8'; ctx.fillText('RSI ' + RSI_N, 8, top + 12);
+  }
+  function drawMacd(a, b, top, h) {
+    let mx = 0;
+    for (let i = Math.max(0, a); i <= b; i++) { if (!isNaN(macdL[i])) mx = Math.max(mx, Math.abs(macdL[i])); if (!isNaN(macdS[i])) mx = Math.max(mx, Math.abs(macdS[i]), Math.abs(macdL[i] - macdS[i])); }
+    if (!mx) return;
+    const mid = top + h / 2, MY = (v) => mid - v / mx * (h / 2 - 6), bw = Math.max(1, Math.floor(view.barW * 0.6));
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top + 1, cw, h - 1); ctx.clip();
+    ctx.strokeStyle = '#3a4248'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Math.round(mid) + 0.5); ctx.lineTo(cw, Math.round(mid) + 0.5); ctx.stroke();
+    for (let i = Math.max(1, a); i <= b; i++) {
+      const hv = macdL[i] - macdS[i]; if (isNaN(hv)) continue;
+      const grow = Math.abs(hv) >= Math.abs(macdL[i - 1] - macdS[i - 1]);
+      ctx.fillStyle = hv >= 0 ? (grow ? '#26a69a' : '#a9dcd5') : (grow ? '#ef5350' : '#f3b4b2');
+      const y = MY(hv); ctx.fillRect(Math.round(X(i)) - bw / 2, Math.min(y, mid), bw, Math.max(1, Math.abs(y - mid)));
+    }
+    [[macdL, '#2962ff'], [macdS, '#ff9800']].forEach(([v, c]) => {
+      ctx.strokeStyle = c; ctx.lineWidth = 1.4; ctx.beginPath(); let on = false;
+      for (let i = Math.max(0, a); i <= b; i++) { if (isNaN(v[i])) continue; if (on) ctx.lineTo(X(i), MY(v[i])); else { ctx.moveTo(X(i), MY(v[i])); on = true; } }
+      ctx.stroke();
+    });
+    ctx.restore();
+    ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#aab2b8';
+    ctx.fillText('MACD 12 26 9', 8, top + 12); ctx.fillText('0', cw + 6, mid);
+    const l = macdL[candles.length - 1]; if (!isNaN(l)) label(cw, MY(l), fmt(l, Math.abs(l) < 10 ? 2 : 0), '#2962ff', '#fff');
+  }
+  function heatCol(t) {
+    const st = [[0, 50, 12, 95], [0.35, 30, 105, 170], [0.65, 40, 195, 125], [1, 255, 236, 60]];
+    let q = 1; while (q < st.length - 1 && t > st[q][0]) q++;
+    const A = st[q - 1], B = st[q], f = (t - A[0]) / (B[0] - A[0]);
+    return [A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f, A[3] + (B[3] - A[3]) * f];
+  }
+  function drawHeat(a) {
+    const n = candles.length, i0 = Math.max(0, a), i1 = Math.ceil(iAt(cw)), C = i1 - i0 + 1, R = Math.max(20, Math.floor(ch / 4));
+    if (C <= 0 || !liq.length) return;
+    const grid = new Float32Array(C * R), span = view.pmax - view.pmin, last = candles[n - 1];
+    for (const q of liq) {
+      let e = q.e; if (e >= n) e = (q.sd < 0 ? last.l <= q.p : last.h >= q.p) ? n - 1 : Infinity;
+      if (e <= i0) continue;
+      const r = Math.floor((view.pmax - q.p) / span * R); if (r < 0 || r >= R) continue;
+      const c0 = Math.max(q.j + 1, i0) - i0, c1 = Math.min(e, i1 + 1) - i0;
+      if (c1 <= c0) continue;
+      grid[r * C + c0] += q.w; if (c1 < C) grid[r * C + c1] -= q.w;
+    }
+    let max = 0;
+    for (let r = 0; r < R; r++) { let acc = 0; for (let c = 0; c < C; c++) { acc += grid[r * C + c]; grid[r * C + c] = acc; if (acc > max) max = acc; } }
+    if (!max) return;
+    if (!heatCv) heatCv = document.createElement('canvas');
+    heatCv.width = C; heatCv.height = R;
+    const hx = heatCv.getContext('2d'), img = hx.createImageData(C, R), dt = img.data;
+    for (let q = 0; q < C * R; q++) {
+      const t = Math.sqrt(grid[q] / max); if (t < 0.1) continue;
+      const col = heatCol(t); dt[q * 4] = col[0]; dt[q * 4 + 1] = col[1]; dt[q * 4 + 2] = col[2]; dt[q * 4 + 3] = 70 + 170 * t;
+    }
+    hx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(heatCv, X(i0) - view.barW / 2, 0, C * view.barW, ch); ctx.imageSmoothingEnabled = true;
+  }
+  function tag(x, y, text, bg) {
+    ctx.font = '12px Inter,"Segoe UI",sans-serif';
+    const w = ctx.measureText(text).width + 12;
+    ctx.fillStyle = bg; ctx.fillRect(x - w / 2, y - 10, w, 20);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 0.5);
+  }
+  function chanOff(P) { return P[2].y - (P[0].y + (P[1].y - P[0].y) * (P[2].x - P[0].x) / ((P[1].x - P[0].x) || 1)); }
+  function drawShape(d, active) {
+    const col = COLORS[d.color] || COLORS[0], P = d.pts.map(px);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = active ? 2 : 1.5; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    if (d.type === 'line') { ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); }
+    else if (d.type === 'ray') {
+      const dx = P[1].x - P[0].x, dy = P[1].y - P[0].y, f = Math.abs(dx) + Math.abs(dy) > 0.01 ? 1e4 / Math.max(Math.abs(dx), Math.abs(dy), 1) : 0;
+      ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[0].x + dx * Math.max(1, f), P[0].y + dy * Math.max(1, f));
+    }
+    else if (d.type === 'hline') { ctx.moveTo(0, P[0].y); ctx.lineTo(cw, P[0].y); }
+    else if (d.type === 'vline') { ctx.moveTo(P[0].x, 0); ctx.lineTo(P[0].x, ch); }
+    else if (d.type === 'brush' || d.type === 'path') { P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); }
+    else if (d.type === 'rect') {
+      ctx.globalAlpha = 0.14; ctx.fillRect(P[0].x, P[0].y, P[1].x - P[0].x, P[1].y - P[0].y); ctx.globalAlpha = 1;
+      ctx.rect(P[0].x, P[0].y, P[1].x - P[0].x, P[1].y - P[0].y);
+    }
+    else if (d.type === 'channel') {
+      ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y);
+      if (P[2]) {
+        const o = chanOff(P);
+        ctx.moveTo(P[0].x, P[0].y + o); ctx.lineTo(P[1].x, P[1].y + o); ctx.stroke();
+        ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.lineTo(P[1].x, P[1].y + o); ctx.lineTo(P[0].x, P[0].y + o); ctx.fill();
+        ctx.globalAlpha = 0.7; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y + o / 2); ctx.lineTo(P[1].x, P[1].y + o / 2);
+      }
+    }
+    else if (d.type === 'frvp') {
+      const ia = Math.max(0, Math.round(tToI(Math.min(d.pts[0].t, d.pts[1].t)))), ib = Math.min(candles.length - 1, Math.round(tToI(Math.max(d.pts[0].t, d.pts[1].t))));
+      const xa = X(ia) - view.barW / 2, xb = X(ib) + view.barW / 2;
+      ctx.setLineDash([4, 4]); ctx.moveTo(xa, 0); ctx.lineTo(xa, ch); ctx.moveTo(xb, 0); ctx.lineTo(xb, ch); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath();
+      if (ib >= ia) {
+        let lo = Infinity, hi = -Infinity; for (let i = ia; i <= ib; i++) { lo = Math.min(lo, candles[i].l); hi = Math.max(hi, candles[i].h); }
+        const R = 40, buy = new Float64Array(R), sell = new Float64Array(R), sp = (hi - lo) || 1;
+        for (let i = ia; i <= ib; i++) {
+          const c = candles[i], arr = c.c >= c.o ? buy : sell, r0 = Math.min(R - 1, Math.floor((hi - c.h) / sp * R)), r1 = Math.min(R - 1, Math.floor((hi - c.l) / sp * R));
+          for (let r = r0; r <= r1; r++) arr[r] += c.v / (r1 - r0 + 1);
+        }
+        let mx = 0, pr = 0; for (let r = 0; r < R; r++) if (buy[r] + sell[r] > mx) { mx = buy[r] + sell[r]; pr = r; }
+        const yt = Y(hi), rhh = (Y(lo) - yt) / R, full = Math.max(40, (xb - xa) * 0.6);
+        ctx.globalAlpha = 0.07; ctx.fillRect(xa, yt, xb - xa, Y(lo) - yt); ctx.globalAlpha = 0.45;
+        for (let r = 0; mx && r < R; r++) {
+          const wb = buy[r] / mx * full, wsl = sell[r] / mx * full, y = yt + r * rhh;
+          ctx.fillStyle = '#26a69a'; ctx.fillRect(xa, y, wb, Math.max(1, rhh - 1)); ctx.fillStyle = '#c2185b'; ctx.fillRect(xa + wb, y, wsl, Math.max(1, rhh - 1));
+        }
+        ctx.globalAlpha = 1;
+        if (mx) {
+          const pp = hi - (pr + 0.5) / R * sp, yp = Math.round(Y(pp)) + 0.5;
+          d.poc = pp;
+          ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(xa, yp); ctx.lineTo(xb, yp); ctx.stroke();
+          ctx.fillStyle = '#ff1744'; ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('POC ' + fmt(pp), xa + 4, yp - 3);
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = active ? 2 : 1.5; ctx.beginPath();
+        }
+      }
+    }
+    else if (d.type === 'measure') {
+      const xm = (P[0].x + P[1].x) / 2, dir = P[1].y < P[0].y ? 1 : -1;
+      ctx.globalAlpha = 0.16; ctx.fillRect(P[0].x, P[0].y, P[1].x - P[0].x, P[1].y - P[0].y); ctx.globalAlpha = 1;
+      ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[0].y); ctx.moveTo(P[0].x, P[1].y); ctx.lineTo(P[1].x, P[1].y);
+      ctx.moveTo(xm, P[0].y); ctx.lineTo(xm, P[1].y); ctx.moveTo(xm - 7, P[1].y + 9 * dir); ctx.lineTo(xm, P[1].y); ctx.lineTo(xm + 7, P[1].y + 9 * dir);
+    }
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    if (d.type === 'path' && P.length > 1) {
+      const e = P[P.length - 1], q = P[P.length - 2], an = Math.atan2(e.y - q.y, e.x - q.x);
+      ctx.beginPath(); ctx.moveTo(e.x - 12 * Math.cos(an - 0.45), e.y - 12 * Math.sin(an - 0.45)); ctx.lineTo(e.x, e.y); ctx.lineTo(e.x - 12 * Math.cos(an + 0.45), e.y - 12 * Math.sin(an + 0.45)); ctx.stroke();
+    }
+    if (d.type === 'measure') {
+      const dp = d.pts[1].p - d.pts[0].p, bars = Math.round(tToI(d.pts[1].t) - tToI(d.pts[0].t));
+      tag((P[0].x + P[1].x) / 2, Math.min(P[0].y, P[1].y) - 16, (dp >= 0 ? '+' : '') + fmt(dp) + ' (' + (dp / d.pts[0].p * 100).toFixed(2) + ' %) · ' + bars + ' Kerzen', '#1648c8');
+    }
+    if (d.type === 'pos') {
+      const e = d.pts[0].p, tg = d.pts[1].p, st = d.pts[2].p, x0 = P[0].x, x1 = P[1].x, xm = (x0 + x1) / 2;
+      ctx.globalAlpha = 0.22; ctx.fillStyle = '#00a676'; ctx.fillRect(x0, P[0].y, x1 - x0, P[1].y - P[0].y);
+      ctx.fillStyle = '#d81b3f'; ctx.fillRect(x0, P[0].y, x1 - x0, Y(st) - P[0].y); ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#aab2b8'; ctx.beginPath(); ctx.moveTo(x0, P[0].y); ctx.lineTo(x1, P[0].y); ctx.stroke();
+      const pc = (v) => (Math.abs(v - e) / e * 100).toFixed(2) + ' %', up = tg >= e;
+      tag(xm, P[1].y + (up ? -13 : 13), 'Ziel ' + fmt(tg) + ' · ' + fmt(Math.abs(tg - e)) + ' (' + pc(tg) + ')', '#00875f');
+      tag(xm, Y(st) + (up ? 13 : -13), 'Stop ' + fmt(st) + ' · ' + fmt(Math.abs(st - e)) + ' (' + pc(st) + ')', '#c2183a');
+      tag(xm, P[0].y, (up ? 'Long' : 'Short') + ' ' + fmt(e) + ' · Chance/Risiko ' + (Math.abs(st - e) > 0 ? (Math.abs(tg - e) / Math.abs(st - e)).toFixed(1) : '–'), '#2b3137');
+      P[2].x = x1; P[2].y = Y(st); ctx.strokeStyle = col;
+    }
+    ctx.fillStyle = col; ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textBaseline = 'bottom'; ctx.textAlign = 'left';
+    if (d.type === 'hline') { ctx.textAlign = 'right'; ctx.fillText(fmt(d.pts[0].p), cw - 6, P[0].y - 3); }
+    if (d.type === 'fib') {
+      const x0 = Math.min(P[0].x, P[1].x), x1 = Math.max(P[0].x, P[1].x, x0 + 40);
+      for (const f of FIB) {
+        const p = d.pts[1].p + (d.pts[0].p - d.pts[1].p) * f, y = Y(p);
+        ctx.globalAlpha = f === 0 || f === 1 ? 1 : 0.75; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+        ctx.fillText(f + ' · ' + fmt(p), x0 + 4, y - 2);
+      }
+      ctx.globalAlpha = 0.5; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    if (d.type === 'text') { ctx.font = '600 14px Inter,"Segoe UI",sans-serif'; ctx.fillText(d.text || '', P[0].x, P[0].y); }
+    if (active && d.type !== 'brush') {
+      for (const p of P) { ctx.fillStyle = '#000'; ctx.fillRect(p.x - 4, p.y - 4, 8, 8); ctx.strokeRect(p.x - 4, p.y - 4, 8, 8); }
+    }
+  }
+
+  // ---------- Treffer ----------
+  function segDist(m, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((m.x - a.x) * dx + (m.y - a.y) * dy) / l)) : 0;
+    return Math.hypot(m.x - a.x - t * dx, m.y - a.y - t * dy);
+  }
+  function hit(m) {
+    for (let n = S.drawings.length - 1; n >= 0; n--) {
+      const d = S.drawings[n], P = d.pts.map(px);
+      if (d.type === 'pos') P[2].x = P[1].x;
+      if (d.type !== 'brush') for (let h = 0; h < P.length; h++) if (Math.hypot(m.x - P[h].x, m.y - P[h].y) < 7) return { d, h };
+      let ok = false;
+      if (d.type === 'line') ok = segDist(m, P[0], P[1]) < 6;
+      else if (d.type === 'ray') ok = segDist(m, P[0], { x: P[0].x + (P[1].x - P[0].x) * 500, y: P[0].y + (P[1].y - P[0].y) * 500 }) < 6;
+      else if (d.type === 'hline') ok = Math.abs(m.y - P[0].y) < 6;
+      else if (d.type === 'vline') ok = Math.abs(m.x - P[0].x) < 6;
+      else if (d.type === 'channel' && P[2]) { const o = chanOff(P); ok = segDist(m, P[0], P[1]) < 6 || segDist(m, { x: P[0].x, y: P[0].y + o }, { x: P[1].x, y: P[1].y + o }) < 6; }
+      else if (d.type === 'brush' || d.type === 'path') { for (let i = 1; i < P.length && !ok; i++) ok = segDist(m, P[i - 1], P[i]) < 6; }
+      else if (d.type === 'text') { ctx.font = '600 14px Inter,"Segoe UI",sans-serif'; ok = m.x >= P[0].x && m.x <= P[0].x + ctx.measureText(d.text || '').width && m.y <= P[0].y && m.y >= P[0].y - 18; }
+      else if (d.type === 'pos') { const ys = [P[1].y, Y(d.pts[2].p)]; ok = m.x >= Math.min(P[0].x, P[1].x) && m.x <= Math.max(P[0].x, P[1].x) && m.y >= Math.min(ys[0], ys[1]) && m.y <= Math.max(ys[0], ys[1]); }
+      else if (d.type === 'frvp') ok = m.x >= Math.min(P[0].x, P[1].x) - 4 && m.x <= Math.max(P[0].x, P[1].x) + 4;
+      else if (d.type === 'rect' || d.type === 'fib' || d.type === 'measure') {
+        const x0 = Math.min(P[0].x, P[1].x), x1 = Math.max(P[0].x, P[1].x), y0 = Math.min(P[0].y, P[1].y), y1 = Math.max(P[0].y, P[1].y);
+        ok = m.x >= x0 - 4 && m.x <= x1 + 4 && m.y >= y0 - 4 && m.y <= y1 + 4;
+      }
+      if (ok) return { d, h: -1 };
+    }
+    return null;
+  }
+
+  // ---------- Bedienung ----------
+  function setTool(t) {
+    tool = t; pending = null;
+    document.querySelectorAll('#tools [data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
+    cv.style.cursor = t === 'cursor' ? 'default' : 'crosshair'; dirty = true;
+  }
+  function advance() {
+    const d = pending, l = d.pts[d.pts.length - 1];
+    if (d.pts.length >= (NEED[d.type] || 2)) commit(d); else d.pts.push({ t: l.t, p: l.p });
+  }
+  function finishPath() {
+    if (!pending || pending.type !== 'path') return;
+    const d = pending; d.pts.pop();
+    d.pts = d.pts.filter((p, i) => { if (!i) return true; const a = px(p), b = px(d.pts[i - 1]); return Math.hypot(a.x - b.x, a.y - b.y) > 3; });
+    if (d.pts.length > 1) commit(d); else setTool('cursor');
+  }
+  function commit(d) { pushUndo(); S.drawings.push(d); sel = d; pending = null; save(); setTool('cursor'); }
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const m = pos(e); mouse = m; cv.setPointerCapture(e.pointerId); range();
+    if (m.x >= cw) { drag = { type: 'pscale', y: m.y, lo: view.pmin, hi: view.pmax }; view.auto = false; return; }
+    if (m.y >= ty) { drag = { type: 'tscale', x: m.x, w: view.barW, r: view.right }; return; }
+    if (m.y >= ch) { drag = { type: 'pan', m, r: view.right, lo: view.pmin, hi: view.pmax, flat: true }; return; }
+    if (tool !== 'cursor') {
+      const pt = toPt(m);
+      if (pending) { pending.pts[pending.pts.length - 1] = pt; advance(); return; }
+      const d = { type: tool, color: S.color, pts: [pt] };
+      if (tool === 'hline' || tool === 'vline') { commit(d); return; }
+      if (tool === 'text') { askText(d, m); return; }
+      if (tool === 'long' || tool === 'short') {
+        const r = (view.pmax - view.pmin) * 0.08 * (tool === 'long' ? 1 : -1), t1 = iToT(iAt(m.x) + Math.max(8, 160 / view.barW));
+        d.type = 'pos'; d.pts.push({ t: t1, p: pt.p + 2 * r }, { t: t1, p: pt.p - r }); commit(d); return;
+      }
+      if (tool === 'path') { d.pts.push({ t: pt.t, p: pt.p }); pending = d; return; }
+      if (tool !== 'brush') d.pts.push({ t: pt.t, p: pt.p });
+      drag = { type: 'draw', d, m, moved: false }; return;
+    }
+    const h = hit(m);
+    if (h) { sel = h.d; drag = { type: 'move', d: h.d, h: h.h, i: iAt(m.x), p: pAt(m.y), orig: JSON.parse(JSON.stringify(h.d.pts)), saved: false }; }
+    else { sel = null; drag = { type: 'pan', m, r: view.right, lo: view.pmin, hi: view.pmax }; }
+    dirty = true;
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const m = pos(e); mouse = m; dirty = true;
+    if (!drag) {
+      if (pending) { if (m.y < ch) pending.pts[pending.pts.length - 1] = toPt(m); }
+      else if (tool === 'cursor') cv.style.cursor = m.x >= cw ? 'ns-resize' : m.y >= ty ? 'ew-resize' : hit(m) ? 'move' : 'default';
+      return;
+    }
+    if (drag.type === 'pan') {
+      view.right = drag.r - (m.x - drag.m.x) / view.barW;
+      if (!view.auto && !drag.flat) { const dp = (m.y - drag.m.y) / ch * (drag.hi - drag.lo); view.pmin = drag.lo + dp; view.pmax = drag.hi + dp; }
+      clampView(); if (iAt(0) < 100) loadOlder();
+    } else if (drag.type === 'pscale') {
+      const f = Math.exp((m.y - drag.y) / 200), mid = (drag.lo + drag.hi) / 2, half = (drag.hi - drag.lo) / 2 * f;
+      view.pmin = mid - half; view.pmax = mid + half;
+    } else if (drag.type === 'tscale') {
+      view.barW = Math.max(1.5, Math.min(60, drag.w * Math.exp((drag.x - m.x) / 200))); clampView();
+    } else if (drag.type === 'draw') {
+      if (Math.hypot(m.x - drag.m.x, m.y - drag.m.y) > 4) drag.moved = true;
+      if (drag.d.type === 'brush') drag.d.pts.push(toPt(m)); else drag.d.pts[1] = toPt(m);
+    } else if (drag.type === 'move') {
+      if (!drag.saved) { pushUndo(); drag.saved = true; }
+      const di = iAt(m.x) - drag.i, dp = pAt(m.y) - drag.p;
+      drag.d.pts.forEach((pt, n) => {
+        if (drag.h >= 0 && n !== drag.h) return;
+        pt.t = iToT(tToI(drag.orig[n].t) + di); pt.p = drag.orig[n].p + dp;
+      });
+      if (drag.d.type === 'pos') drag.d.pts[2].t = drag.d.pts[1].t;
+    }
+  });
+  function endDrag() {
+    if (!drag) return;
+    const g = drag; drag = null;
+    if (g.type === 'draw') {
+      if (g.d.type === 'brush') { if (g.d.pts.length > 1) commit(g.d); }
+      else if (g.moved) { pending = g.d; advance(); }
+      else pending = g.d; // Klick–Klick: zweiter Punkt folgt
+    } else if (g.type === 'move' && g.saved) save();
+    dirty = true;
+  }
+  cv.addEventListener('mousedown', (e) => e.preventDefault());
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('pointerleave', () => { mouse = null; dirty = true; });
+  cv.addEventListener('dblclick', (e) => { const m = pos(e); if (m.x >= cw) { view.auto = true; dirty = true; } else finishPath(); });
+  cv.addEventListener('wheel', (e) => {
+    e.preventDefault(); const m = pos(e);
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) view.right += (e.deltaX || e.deltaY) / view.barW;
+    else {
+      const i0 = iAt(Math.min(m.x, cw));
+      view.barW = Math.max(1.5, Math.min(60, view.barW * Math.exp(-e.deltaY / 400)));
+      view.right = i0 + (cw - Math.min(m.x, cw)) / view.barW;
+    }
+    clampView(); if (iAt(0) < 100) loadOlder(); dirty = true;
+  }, { passive: false });
+  function clampView() {
+    const n = candles.length, vis = cw / view.barW;
+    view.right = Math.max(Math.min(5, n - 1), Math.min(n - 1 + vis * 0.8, view.right));
+  }
+
+  function askText(d, m) {
+    const t = $('txt'); t.hidden = false; t.value = '';
+    t.style.left = Math.min(m.x, W - 210) + 'px'; t.style.top = Math.max(0, m.y - 30) + 'px';
+    const done = (ok) => {
+      if (t.hidden) return;
+      t.onkeydown = t.onblur = null; t.hidden = true;
+      if (ok && t.value.trim()) { d.text = t.value.trim(); commit(d); } else setTool('cursor');
+    };
+    t.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); };
+    setTimeout(() => { t.focus(); t.onblur = () => done(true); }, 30);
+  }
+  function removeSel() { if (!sel) return; pushUndo(); S.drawings = S.drawings.filter((d) => d !== sel); sel = null; save(); dirty = true; }
+  function doUndo() { if (!undo.length) return; S.drawings = JSON.parse(undo.pop()); sel = null; save(); dirty = true; }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+    if (e.key === 'Enter') finishPath();
+    else if (e.key === 'Escape') { setTool('cursor'); sel = null; }
+    else if (e.key === 'Delete' || e.key === 'Backspace') removeSel();
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); }
+  });
+  $('tools').addEventListener('click', (e) => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
+  $('tfs').addEventListener('click', (e) => { const b = e.target.closest('[data-tf]'); if (b) loadTf(b.dataset.tf); });
+  $('scheme').addEventListener('change', (e) => { S.scheme = e.target.value; save(); legend(); dirty = true; });
+  $('sym').addEventListener('change', (e) => { const t = tab(); t.store = t.store || {}; t.store[t.sym] = t.drawings; t.drawings = t.store[e.target.value] || []; delete t.store[e.target.value]; S.sym = e.target.value; undo = []; sel = null; loadTf(S.tf); });
+  $('assistBtn').addEventListener('click', () => { S.assist = !S.assist; save(); showAssist(); });
+  $('risk').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (v > 0) { S.risk = v; save(); dirty = true; } });
+  document.addEventListener('click', (e) => { document.querySelectorAll('.menu').forEach((m) => { if (m.open && !m.contains(e.target)) m.open = false; }); });
+  ['rsi', 'macd', 'lv', 'ribbon'].forEach((id) => $(id).addEventListener('change', (e) => { S[id] = e.target.checked; save(); calcInd(); dirty = true; }));
+  $('vp').addEventListener('change', (e) => { S.vp = e.target.checked; save(); dirty = true; });
+  $('undo').addEventListener('click', doUndo);
+  $('del').addEventListener('click', removeSel);
+  $('clear').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    if (!b.classList.contains('arm')) { b.classList.add('arm'); setTimeout(() => b.classList.remove('arm'), 2500); return; }
+    b.classList.remove('arm'); if (S.drawings.length) { pushUndo(); S.drawings = []; sel = null; save(); dirty = true; }
+  });
+
+  function swatches() {
+    const box = $('swatches'); box.textContent = '';
+    COLORS.forEach((c, i) => {
+      const b = document.createElement('button'); b.style.background = c; b.title = 'Farbe ' + (i + 1); b.classList.toggle('on', i === S.color);
+      b.addEventListener('click', () => { S.color = i; if (sel) { pushUndo(); sel.color = i; } save(); swatches(); dirty = true; });
+      box.appendChild(b);
+    });
+  }
+  function legend() {
+    const box = $('legend'); box.textContent = '';
+    const items = S.scheme === 'einfach' ? [{ c: '#26a69a', n: 'Steigend' }, { c: '#ef5350', n: 'Fallend' }] : VEC.map((v, i) => ({ c: SCH[S.scheme][i], n: v.n }));
+    for (const v of items) {
+      const s = document.createElement('span'), i = document.createElement('i'); i.style.background = v.c;
+      s.appendChild(i); s.appendChild(document.createTextNode(v.n)); box.appendChild(s);
+    }
+  }
+
+  // ---------- Tabs ----------
+  function tabName(t) { return (t.name || symOf(t.sym).n) + ' · ' + TFL[t.tf] + (t.heat ? ' · Liquidationen' : ''); }
+  function switchTab(i) { S.active = i; undo = []; sel = null; pending = null; save(); loadTf(S.tf); }
+  function renderTabs() {
+    const box = $('tabs'); box.textContent = '';
+    S.tabs.forEach((t, i) => {
+      const el = document.createElement('div'); el.className = 'tab' + (i === S.active ? ' on' : '');
+      const b = document.createElement('button'); b.textContent = tabName(t, i); b.title = 'Doppelklick: umbenennen';
+      b.addEventListener('click', () => { if (i !== S.active) switchTab(i); });
+      b.addEventListener('dblclick', () => {
+        const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 30; inp.value = t.name || symOf(t.sym).n; inp.className = 'tabin';
+        const done = (ok) => { if (ok) { t.name = inp.value.trim(); save(); } renderTabs(); };
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(true); else if (e.key === 'Escape') done(false); });
+        inp.addEventListener('blur', () => done(true));
+        el.replaceChild(inp, b); inp.focus(); inp.select();
+      });
+      el.appendChild(b);
+      if (S.tabs.length > 1) {
+        const x = document.createElement('button'); x.textContent = '×'; x.className = 'x'; x.title = 'Tab schliessen (zweimal klicken, Zeichnungen gehen verloren)';
+        x.addEventListener('click', () => {
+          if (t.drawings.length && !x.classList.contains('arm')) { x.classList.add('arm'); setTimeout(() => x.classList.remove('arm'), 2500); return; }
+          const cur = S.tabs[S.active]; S.tabs.splice(i, 1);
+          if (cur === t) switchTab(Math.min(i, S.tabs.length - 1)); else { S.active = S.tabs.indexOf(cur); save(); renderTabs(); }
+        });
+        el.appendChild(x);
+      }
+      box.appendChild(el);
+    });
+    const add = document.createElement('button'); add.textContent = '+'; add.className = 'add'; add.title = 'Neuer Tab';
+    add.addEventListener('click', () => { S.tabs.push({ name: '', sym: S.sym, tf: S.tf, drawings: [] }); switchTab(S.tabs.length - 1); });
+    box.appendChild(add);
+    const hb = document.createElement('button'); hb.textContent = '+ Liquidations-Heatmap'; hb.className = 'addh'; hb.title = 'Neuer Tab mit geschätzten Liquidationszonen';
+    hb.addEventListener('click', () => { S.tabs.push({ name: '', sym: S.sym, tf: S.tf, drawings: [], heat: true }); switchTab(S.tabs.length - 1); });
+    box.appendChild(hb);
+  }
+
+  // ---------- Menüs, Fear & Greed, Assistent ----------
+  function symMenu() {
+    const sel = $('sym'); let g = null, og = null;
+    for (const x of SYMS) {
+      if (x.g !== g) { og = document.createElement('optgroup'); og.label = x.g; sel.appendChild(og); g = x.g; }
+      const o = document.createElement('option'); o.value = x.id; o.textContent = x.n + ' (' + x.id.replace('USDT', '') + ')'; og.appendChild(o);
+    }
+  }
+  function emaMenu() {
+    const box = $('emalist'); box.textContent = '';
+    [['Tages-EMA (aus Tageskerzen, auf jeder Zeiteinheit gleich)', 1], ['EMA der gewählten Zeiteinheit', 0]].forEach(([title, d]) => {
+      const h = document.createElement('div'); h.className = 'mh'; h.textContent = title; box.appendChild(h);
+      EMAS.filter((e) => e.d === d).forEach((e) => {
+        const l = document.createElement('label'), c = document.createElement('input'), sw = document.createElement('i');
+        c.type = 'checkbox'; c.checked = !!S.emaOn[e.id]; sw.style.background = e.c;
+        c.addEventListener('change', () => { S.emaOn[e.id] = c.checked; save(); dirty = true; });
+        l.appendChild(c); l.appendChild(sw); l.appendChild(document.createTextNode(e.n)); box.appendChild(l);
+      });
+    });
+  }
+  const FNG = { 'Extreme Fear': 'Extreme Angst', Fear: 'Angst', Neutral: 'Neutral', Greed: 'Gier', 'Extreme Greed': 'Extreme Gier' };
+  async function loadFng() {
+    const el = $('fng');
+    try {
+      if (DEMO) throw new Error('demo');
+      const r = await fetch('https://api.alternative.me/fng/?limit=1'); const d = (await r.json()).data[0], v = +d.value;
+      el.textContent = 'Fear & Greed ' + v + ' · ' + (FNG[d.value_classification] || d.value_classification);
+      el.className = 'fng ' + (v < 45 ? 'fear' : v > 55 ? 'greed' : '');
+      el.title = 'Crypto Fear & Greed Index (alternative.me), 0 = extreme Angst, 100 = extreme Gier';
+    } catch (e) { el.textContent = 'Fear & Greed –'; el.className = 'fng'; el.title = 'Index nicht erreichbar'; }
+  }
+  function showAssist() { $('assist').hidden = !S.assist; $('assistBtn').classList.toggle('on', S.assist); dirty = true; }
+  let assistHtml = '';
+  function assess() {
+    const n = candles.length, last = candles[n - 1].c, val = (id) => { const q = EMAS.findIndex((e) => e.id === id), v = ema[q] && ema[q][n - 1]; return isNaN(v) ? null : v; };
+    const d50 = val('d50'), d200 = val('d200'), r = rsi[n - 1];
+    const row = (cls, t) => '<li class="' + cls + '">' + t + '</li>';
+    let trend = 0, h = '<h3>Marktlage ' + symOf(S.sym).n + ' · ' + TFL[S.tf] + '</h3><ul>';
+    if (d50 != null && d200 != null) {
+      trend = last > d50 && d50 > d200 ? 1 : last < d50 && d50 < d200 ? -1 : 0;
+      h += row(trend > 0 ? 'ok' : trend < 0 ? 'bad' : 'mid', trend > 0 ? 'Aufwärtstrend: Kurs über Tages-EMA 50, diese über Tages-EMA 200.' : trend < 0 ? 'Abwärtstrend: Kurs unter Tages-EMA 50, diese unter Tages-EMA 200.' : 'Kein klarer Trend: Kurs und Tages-EMA 50/200 sind nicht geordnet.');
+      h += row('', 'Tages-EMA 50 bei ' + fmt(d50) + ' (' + ((last - d50) / d50 * 100).toFixed(1) + ' % entfernt) – oft Unterstützung oder Widerstand.');
+    } else h += row('mid', 'Für die Trendbestimmung fehlen noch Daten (Tages-EMA 50/200).');
+    if (!isNaN(r)) h += row(r > 70 || r < 30 ? 'mid' : '', 'RSI ' + r.toFixed(1) + (r > 70 ? ' – überkauft, Rücksetzer wahrscheinlicher.' : r < 30 ? ' – überverkauft, Gegenbewegung wahrscheinlicher.' : ' – neutral.'));
+    if (!isNaN(macdS[n - 1])) h += row('', 'MACD ' + (macdL[n - 1] >= macdS[n - 1] ? 'über' : 'unter') + ' der Signallinie – Schwung zeigt ' + (macdL[n - 1] >= macdS[n - 1] ? 'nach oben.' : 'nach unten.'));
+    if (!isNaN(poc)) h += row('', 'Meistgehandelter Preis im sichtbaren Bereich (POC): ' + fmt(poc) + '. Kurs liegt ' + (last >= poc ? 'darüber.' : 'darunter.'));
+    if (!isNaN(atr)) h += row('', 'Übliche Schwankung je Kerze (ATR 14): ' + fmt(atr) + '.');
+    h += '</ul><h3>Trade-Bewertung</h3>';
+    if (sel && sel.type === 'pos') {
+      const e = sel.pts[0].p, tg = sel.pts[1].p, st = sel.pts[2].p, long = tg >= e, risk = Math.abs(e - st), crv = risk ? Math.abs(tg - e) / risk : 0;
+      let pts = 0, max = 0; const chk = (ok, t) => { max += 2; pts += ok; return row(ok === 2 ? 'ok' : ok === 1 ? 'mid' : 'bad', t); };
+      h += '<p>' + (long ? 'Long' : 'Short') + ' · Einstieg ' + fmt(e) + ' · Ziel ' + fmt(tg) + ' · Stop ' + fmt(st) + '</p><ul>';
+      if ((st - e) * (tg - e) >= 0) h += row('bad', 'Ziel und Stop liegen auf derselben Seite des Einstiegs – bitte korrigieren.');
+      h += chk(crv >= 2 ? 2 : crv >= 1 ? 1 : 0, 'Chance/Risiko ' + crv.toFixed(1) + (crv >= 2 ? ' – gut (ab 2).' : crv >= 1 ? ' – mässig, besser ab 2.' : ' – schlecht: Sie riskieren mehr, als Sie gewinnen können.'));
+      if (d50 != null && d200 != null) h += chk(trend === (long ? 1 : -1) ? 2 : trend === 0 ? 1 : 0, trend === (long ? 1 : -1) ? 'Richtung passt zum Trend.' : trend === 0 ? 'Kein klarer Trend als Rückenwind.' : 'Trade läuft gegen den Trend.');
+      if (!isNaN(r)) h += chk(long ? (r > 70 ? 0 : r < 45 ? 2 : 1) : (r < 30 ? 0 : r > 55 ? 2 : 1), long ? (r > 70 ? 'Long bei überkauftem RSI – ungünstiger Zeitpunkt.' : r < 45 ? 'RSI tief – Platz nach oben.' : 'RSI neutral.') : (r < 30 ? 'Short bei überverkauftem RSI – ungünstiger Zeitpunkt.' : r > 55 ? 'RSI hoch – Platz nach unten.' : 'RSI neutral.'));
+      if (!isNaN(atr)) { const k = risk / atr; h += chk(k < 1 ? 0 : k > 6 ? 1 : 2, 'Stop-Abstand ' + k.toFixed(1) + ' × ATR' + (k < 1 ? ' – sehr eng, wird leicht ausgelöst.' : k > 6 ? ' – weit; kleinere Position wählen.' : ' – angemessen.')); }
+      const lo = Math.min(e, tg), hi = Math.max(e, tg), blk = EMAS.filter((x, q) => S.emaOn[x.id] && ema[q] && ema[q][n - 1] > lo && ema[q][n - 1] < hi);
+      h += chk(blk.length ? 1 : 2, blk.length ? 'Auf dem Weg zum Ziel: ' + blk.map((x) => x.n + ' (' + fmt(ema[EMAS.indexOf(x)][n - 1]) + ')').join(', ') + ' – möglicher ' + (long ? 'Widerstand' : 'Halt') + '.' : 'Keine eingeschaltete EMA zwischen Einstieg und Ziel.');
+      h += '</ul><p class="score">Bewertung: ' + pts + ' von ' + max + ' Punkten</p>';
+      if (risk) h += '<p>Bei ' + fmt(S.risk) + ' Risiko: Positionsgrösse <b>' + (S.risk / risk).toFixed(4) + '</b> Stück (' + fmt(S.risk / risk * e) + ' Gegenwert), möglicher Gewinn ' + fmt(S.risk * crv) + '.</p>';
+    } else h += '<p>Zeichnen Sie eine Long- oder Short-Position (▲ ▼) ein und klicken Sie sie an – dann wird sie hier bewertet.</p>';
+    if (h !== assistHtml) { assistHtml = h; $('assistBody').innerHTML = h; }
+  }
+
+  // ---------- Einstellungen und KI-Assistent ----------
+  $('setBtn').addEventListener('click', () => { $('ktd').value = KEYS.td; $('kai').value = KEYS.ai; $('settings').showModal(); });
+  $('setCancel').addEventListener('click', () => $('settings').close());
+  $('setForm').addEventListener('submit', (e) => {
+    e.preventDefault(); KEYS.td = $('ktd').value.trim(); KEYS.ai = $('kai').value.trim();
+    let ok = true; try { localStorage.setItem('chartstudio.keys', JSON.stringify(KEYS)); } catch (er) { ok = false; }
+    $('settings').close(); if (!ok) status('Schlüssel konnten nicht gespeichert werden (gelten bis zum Schliessen)', true);
+    loadTf(S.tf);
+  });
+  function aiContext() {
+    const n = candles.length, c = candles[n - 1], f = (v) => (v == null || isNaN(v) ? 'n/a' : (+v).toFixed(2));
+    const L = ['Markt: ' + symOf(S.sym).n + ' (' + S.sym + '), Zeiteinheit ' + TFL[S.tf] + (demo ? ' – ACHTUNG: Demo-Daten, keine echten Kurse' : ''),
+      'Letzter Kurs ' + f(c.c) + ', RSI14 ' + f(rsi[n - 1]) + ', ATR14 ' + f(atr) + ', MACD ' + f(macdL[n - 1]) + ' / Signal ' + f(macdS[n - 1]) + ', POC sichtbarer Bereich ' + f(poc),
+      EMAS.map((e, q) => e.n + ' ' + f(ema[q] && ema[q][n - 1])).join(', ')];
+    if (levels.length) L.push(levels.map((l) => l.n + ' ' + f(l.p)).join(', '));
+    L.push('Letzte 60 Kerzen (Zeit UTC; O; H; L; C; Volumen; Vektorklasse 0/1 normal, 2/3 Volumen>=150%, 4/5 Klimax):');
+    for (const k of candles.slice(-60)) L.push([new Date(k.t).toISOString().slice(0, 16), f(k.o), f(k.h), f(k.l), f(k.c), Math.round(k.v), k.k].join(';'));
+    const dr = S.drawings.map((d) => d.type === 'pos' ? 'Position: Einstieg ' + f(d.pts[0].p) + ', Ziel ' + f(d.pts[1].p) + ', Stop ' + f(d.pts[2].p) + (d === sel ? ' (ausgewählt)' : '')
+      : d.type === 'hline' ? 'Waagrechte Linie ' + f(d.pts[0].p) : d.type === 'frvp' && d.poc ? 'Fixed-Range-Volumenprofil, POC ' + f(d.poc) : d.type === 'rect' ? 'Zone ' + f(d.pts[0].p) + ' bis ' + f(d.pts[1].p) : '').filter(Boolean);
+    if (dr.length) L.push('Eingezeichnet: ' + dr.join(' | '));
+    L.push('Risiko je Trade: ' + S.risk);
+    return L.join('\n');
+  }
+  const AI_SYSTEM = 'Du bist ein Trading-Assistent in einer Chart-App und unterstützt einen privaten Trader bei der technischen Analyse. ' +
+    'Du bekommst Kursdaten, Indikatoren und die eingezeichneten Trades aus der App. Stütze dich auf diese Daten und erfinde keine Kurse oder Nachrichten; was du nicht weisst, sagst du. ' +
+    'Bewerte Trades konkret: was dafür spricht, was dagegen, wo der Trade ungültig wird, und ob Chance und Risiko zueinander passen. Nenne Unsicherheit offen. ' +
+    'Der Trader entscheidet selbst; du gibst eine Einschätzung, keine Anlageberatung und keine Gewinnversprechen. ' +
+    'Antworte auf Deutsch in Schweizer Schreibweise (ss statt ß), knapp und in ganzen Sätzen, ohne Markdown-Tabellen.';
+  async function askAi() {
+    const out = $('aiOut'), q = $('aiQ').value.trim() || 'Wie schätzt du die aktuelle Lage und meinen eingezeichneten Trade ein?';
+    if (!KEYS.ai) { out.textContent = 'Für den KI-Assistenten fehlt der Anthropic-API-Schlüssel. Tragen Sie ihn unter Einstellungen ⚙ ein.'; return; }
+    if (!candles.length) return;
+    $('aiBtn').disabled = true; out.textContent = 'Die KI denkt nach …';
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': KEYS.ai, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: 'claude-opus-5-5', max_tokens: 16000, fallbacks: 'default', system: AI_SYSTEM, messages: [{ role: 'user', content: aiContext() + '\n\nFrage: ' + q }] })
+      });
+      const j = await r.json();
+      if (!r.ok) out.textContent = r.status === 401 ? 'Der Anthropic-Schlüssel wurde abgelehnt. Bitte in den Einstellungen prüfen.' : r.status === 429 ? 'Zu viele Anfragen oder Guthaben aufgebraucht. Bitte später erneut versuchen.' : 'Fehler der KI-Schnittstelle (' + r.status + '): ' + ((j.error && j.error.message) || 'unbekannt');
+      else if (j.stop_reason === 'refusal') out.textContent = 'Die KI hat diese Anfrage abgelehnt.';
+      else out.textContent = j.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n') + (j.stop_reason === 'max_tokens' ? '\n(Antwort abgeschnitten)' : '');
+    } catch (e) { out.textContent = 'Keine Verbindung zur KI-Schnittstelle.'; }
+    $('aiBtn').disabled = false;
+  }
+  $('aiBtn').addEventListener('click', askAi);
+
+  // ---------- Start ----------
+  load();
+  $('ver').textContent = 'v' + VERSION; document.title = 'Chart Studio v' + VERSION;
+  symMenu(); emaMenu(); $('risk').value = S.risk; showAssist(); loadFng(); setInterval(loadFng, 36e5);
+  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('ribbon').checked = S.ribbon; swatches(); legend(); setTool('cursor');
+  new ResizeObserver(resize).observe(wrap); resize();
+  (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
+  loadTf(S.tf);
+  window.__chart = { S, view, get candles() { return candles; } };
+})();
