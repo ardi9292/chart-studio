@@ -42,6 +42,15 @@
     <div id="stlist"></div>
     <button id="stReset" class="tb">Auf Vorgabe zurücksetzen</button>
   </div></details>
+  <details id="calcmenu" class="menu"><summary>Rechner ▾</summary><div class="pop">
+    <div id="cnow" class="mh"></div>
+    <label class="cf">Menge (z. B. 2 Bitcoin)<input id="cq" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label class="cf">Kaufpreis je Stück<input id="cb" type="number" min="0" step="any" inputmode="decimal"></label>
+    <button id="cnowBtn" class="tb">Aktuellen Kurs als Kaufpreis</button>
+    <label class="cf">Zielpreis (leer = aktueller Kurs)<input id="ct" type="number" min="0" step="any" inputmode="decimal"></label>
+    <div id="cout" class="cout" aria-live="polite"></div>
+    <div class="mh">Ohne Gebühren und Steuern. Die Eingaben werden je Markt auf diesem Gerät gespeichert.</div>
+  </div></details>
   <button id="cleanBtn" class="tb" title="Alle Indikatoren aus- und wieder einblenden">Nur Chart</button>
   <div class="grow"></div>
   <div id="fng" class="fng"></div>

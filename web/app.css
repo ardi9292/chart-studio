@@ -97,3 +97,12 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .pop label.sl output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
 #stReset{margin-top:8px}
 #stmenu[open] .pop{right:8px}
+#calcmenu .pop{width:330px}
+.pop label.cf{display:grid;grid-template-columns:minmax(0,1fr) 120px;align-items:center;gap:8px;white-space:normal;cursor:default}
+.pop label.cf input{height:28px;background:var(--bg);color:var(--text);border:1px solid var(--line);font:inherit;padding:0 6px;border-radius:0;width:100%}
+#cnowBtn{margin:4px 0 6px}
+.cout{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.cout div{display:flex;justify-content:space-between;padding:2px 0;font-variant-numeric:tabular-nums}
+.cout div.big b{font-size:18px}
+.cout.up .big b{color:#00e676}.cout.down .big b{color:#ff5252}
+#calcmenu[open] .pop{right:8px}

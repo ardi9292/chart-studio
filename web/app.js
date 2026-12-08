@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.13.1';
+  const VERSION = '0.14.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -87,7 +87,7 @@
       if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
       else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
       if (SCH[o.scheme] && o.sv === 2) S.scheme = o.scheme; // älterer Stand: einmalig auf die Vektorfarben umstellen
-      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
+      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
       if (o.st && typeof o.st === 'object') ST.forEach((r) => { const v = +o.st[r[0]]; if (r[0] !== 'h' && v >= r[2] && v <= r[3]) S.st[r[0]] = v; });
       S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
@@ -934,6 +934,24 @@
   $('risk').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (v > 0) { S.risk = v; save(); dirty = true; } });
   document.addEventListener('click', (e) => { document.querySelectorAll('.menu').forEach((m) => { if (m.open && !m.contains(e.target)) m.open = false; }); });
   ['rsi', 'macd', 'lv', 'sr', 'ribbon'].forEach((id) => $(id).addEventListener('change', (e) => { S[id] = e.target.checked; save(); calcInd(); dirty = true; }));
+  // Rechner: Menge und Kaufpreis je Markt, Entwicklung zum aktuellen Kurs oder zu einem eigenen Zielpreis
+  function calcUpd() {
+    const c = (S.calc = S.calc || {})[S.sym] || {}, qty = parseFloat($('cq').value), buy = parseFloat($('cb').value), tgt = parseFloat($('ct').value);
+    const now = candles.length ? candles[candles.length - 1].c : NaN, px = tgt > 0 ? tgt : now, out = $('cout');
+    $('cnow').textContent = symOf(S.sym).n + ' · Kurs jetzt ' + (isNaN(now) ? '–' : fmt(now)) + (demo ? ' (Demo-Daten)' : '');
+    if (!(qty > 0) || !(buy > 0) || isNaN(px)) { out.textContent = 'Menge und Kaufpreis eingeben.'; out.className = 'cout'; return c; }
+    const cost = qty * buy, val = qty * px, d = val - cost, pct = d / cost * 100, sg = d >= 0 ? '+' : '−';
+    out.className = 'cout ' + (d >= 0 ? 'up' : 'down'); out.textContent = '';
+    const line = (k, v, big) => { const r = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = k; b.textContent = v; if (big) r.className = 'big'; r.append(a, b); out.appendChild(r); };
+    line('Einsatz', fmt(cost)); line('Wert ' + (tgt > 0 ? 'beim Zielpreis' : 'jetzt'), fmt(val));
+    line(d >= 0 ? 'Gewinn' : 'Verlust', sg + fmt(Math.abs(d)), true); line('Entwicklung', sg + Math.abs(pct).toFixed(2) + ' %', true);
+    return c;
+  }
+  function calcLoad() { const c = (S.calc || {})[S.sym] || {}; $('cq').value = c.q || ''; $('cb').value = c.b || ''; $('ct').value = c.t || ''; calcUpd(); }
+  ['cq', 'cb', 'ct'].forEach((id) => $(id).addEventListener('input', () => { S.calc = S.calc || {}; S.calc[S.sym] = { q: $('cq').value, b: $('cb').value, t: $('ct').value }; save(); calcUpd(); }));
+  $('cnowBtn').addEventListener('click', (e) => { e.preventDefault(); if (candles.length) { $('cb').value = candles[candles.length - 1].c; $('cb').dispatchEvent(new Event('input')); } });
+  $('calcmenu').addEventListener('toggle', () => { if ($('calcmenu').open) calcLoad(); });
+  setInterval(() => { if ($('calcmenu').open) calcUpd(); }, 1000);
   function styleMenu() {
     const box = $('stlist'); box.textContent = '';
     const show = (r, v) => r[5] === 'a' ? Math.round(v * 100) + ' %' : r[5] === 'x' ? '× ' + v.toFixed(1) : v.toFixed(1) + ' px';
