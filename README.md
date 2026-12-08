@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.28.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.29.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -91,6 +91,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.29.0 | Rechner: eigene Käufe per Klick in den Chart eintragen, Käufe als Punkte im Chart |
 | 0.28.0 | Rechner: Beträge in Franken oder US-Dollar, eigene Käufe erfassen, Blick in die Zukunft mit drei Annahmen |
 | 0.27.0 | Rechner: Sparplan (DCA) mit Strategien, Vergleichen, Chart und Zielkurs |
 | 0.26.0 | Seiten frischen sich selbst auf: offene Seite alle 5 Minuten und beim Zurückkehren in die App (Spot-Trading, Rainbow, Heatmap, Fear & Greed, Altcoin-Season, ETF) |

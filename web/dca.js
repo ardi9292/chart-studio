@@ -4,7 +4,7 @@
   const C = window.__chart, $ = (id) => document.getElementById(id), DAY = 864e5, FONT = 'Inter,"Segoe UI",sans-serif';
   const pct = (p) => (p > 0 ? '+' : '') + p.toFixed(1) + ' %', iso = (t) => new Date(t).toISOString().slice(0, 10), money = (v) => C.fmt(v).replace(/\.\d+$/, '');
   const STR = { same: [1, 1, 1], x2: [2, 1, 1], x3: [3, 1, 1], only: [1, 0, 0], pause: [1, 1, 0] }; // Faktor in Kaufzone, neutral, Verkaufszone
-  let R = null, D = null, busy = false, again = false, fx = null, fxAt = 0, fxErr = false, OW = null;
+  let GEO = null, M = null, R = null, D = null, busy = false, again = false, fx = null, fxAt = 0, fxErr = false, OW = null;
   const o = Object.assign({ sym: 'BTCUSDT', cur: 'USD', amt: 100, every: '0', from: iso(Date.now() - 4 * 365 * DAY), to: '', str: 'same', fee: 0, tgt: '', own: {}, fy: 5, fs: 'plan', r1: 0, r2: 15, r3: 30 }, C.S.dca || {});
   if (!o.own || typeof o.own !== 'object') o.own = {};
   const keep = () => { C.S.dca = o; C.save(); };
@@ -96,6 +96,27 @@
     if (R.n <= 500) { x.fillStyle = '#22c55e'; for (const q of p) if (q.buy) x.fillRect(X(q.t) - 0.5, y2 + h2 - 7, 1.5, 7); }
     line((q) => q.c, '#fff', 1.5, YP); line((q) => q.avg, '#f6d743', 1.8, YP);
     years(x, t0, t1, X, h - 10);
+    // eigene Käufe als Punkte (ohne Datum: Marke am rechten Rand)
+    for (const b of o.own[o.sym] || []) { const bp = parseFloat(b.p), bt = b.d ? Date.parse(b.d + 'T00:00:00Z') : NaN; if (!(bp > 0) || Math.log10(bp) < a0 || Math.log10(bp) > a1) continue; const bx = bt >= t0 && bt <= t1 ? X(bt) : L + pw - 5; x.fillStyle = '#ff5fd2'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.arc(bx, YP(bp), 5, 0, 7); x.fill(); x.stroke(); }
+    GEO = { L, pw, t0, t1, y2, h2, a0, a1 };
+    if (M && M.x >= L && M.x <= L + pw && M.y >= y2 && M.y <= y2 + h2) { // Fadenkreuz im Kursfeld: Klick trägt hier einen Kauf ein
+      const mt = t0 + (M.x - L) / pw * (t1 - t0), mp = Math.pow(10, a1 - (M.y - y2) / h2 * (a1 - a0)), tx = iso(mt).split('-').reverse().join('.') + ' · ' + money(mp) + ' USD · Klick = Kauf eintragen';
+      x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(Math.round(M.x) + 0.5, y2); x.lineTo(Math.round(M.x) + 0.5, y2 + h2); x.moveTo(L, Math.round(M.y) + 0.5); x.lineTo(L + pw, Math.round(M.y) + 0.5); x.stroke(); x.setLineDash([]);
+      x.font = '12px ' + FONT; const tw = x.measureText(tx).width + 14, bx = Math.max(L, Math.min(L + pw - tw, M.x + 10)), by = Math.max(y2, M.y - 26);
+      x.fillStyle = 'rgba(10,16,28,.94)'; x.fillRect(bx, by, tw, 20); x.fillStyle = '#e8eaec'; x.textAlign = 'left'; x.fillText(tx, bx + 7, by + 10);
+    }
+  }
+
+  { // Kauf direkt im Kursfeld des Charts anklicken: Datum und Kurs werden übernommen, der Betrag wird danach eingetippt
+    const cv = $('dCv'), pos = (e) => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }, inside = (m) => GEO && m.x >= GEO.L && m.x <= GEO.L + GEO.pw && m.y >= GEO.y2 && m.y <= GEO.y2 + GEO.h2;
+    cv.addEventListener('mousemove', (e) => { M = pos(e); cv.style.cursor = inside(M) ? 'crosshair' : ''; draw(); });
+    cv.addEventListener('mouseleave', () => { M = null; draw(); });
+    cv.addEventListener('click', (e) => {
+      const m = pos(e); if (!inside(m)) return;
+      const g = GEO, t = g.t0 + (m.x - g.L) / g.pw * (g.t1 - g.t0), p = Math.pow(10, g.a1 - (m.y - g.y2) / g.h2 * (g.a1 - g.a0)), dig = p >= 1000 ? 0 : p >= 10 ? 2 : 4;
+      (o.own[o.sym] = o.own[o.sym] || []).push({ d: iso(t), p: p.toFixed(dig), a: '' }); keep(); own(); draw();
+      const rows = document.querySelectorAll('#dOwn .ownrow'), last = rows[rows.length - 1]; if (last) { last.scrollIntoView({ block: 'center', behavior: 'smooth' }); const inp = last.querySelectorAll('input[type=number]')[1]; if (inp) inp.focus({ preventScroll: true }); }
+    });
   }
 
   // ---------- eigene Käufe ----------
@@ -104,8 +125,8 @@
     box.textContent = '';
     list.forEach((b, i) => {
       const row = document.createElement('div'); row.className = 'ownrow';
-      const inp = (key, type, ph, lab) => { const l = document.createElement('label'), e = document.createElement('input'); l.textContent = lab; e.type = type; if (type === 'number') { e.min = '0'; e.step = 'any'; e.inputMode = 'decimal'; } e.placeholder = ph; e.value = b[key] || ''; e.addEventListener('input', () => { b[key] = e.value; keep(); ownSum(); future(); }); l.append(e); return l; };
-      const del = document.createElement('button'); del.className = 'tb'; del.textContent = '✕'; del.title = 'Kauf entfernen'; del.setAttribute('aria-label', 'Kauf ' + (i + 1) + ' entfernen'); del.addEventListener('click', () => { list.splice(i, 1); keep(); own(); future(); });
+      const inp = (key, type, ph, lab) => { const l = document.createElement('label'), e = document.createElement('input'); l.textContent = lab; e.type = type; if (type === 'number') { e.min = '0'; e.step = 'any'; e.inputMode = 'decimal'; } e.placeholder = ph; e.value = b[key] || ''; e.addEventListener('input', () => { b[key] = e.value; keep(); ownSum(); future(); draw(); }); l.append(e); return l; };
+      const del = document.createElement('button'); del.className = 'tb'; del.textContent = '✕'; del.title = 'Kauf entfernen'; del.setAttribute('aria-label', 'Kauf ' + (i + 1) + ' entfernen'); del.addEventListener('click', () => { list.splice(i, 1); keep(); own(); future(); draw(); });
       row.append(inp('d', 'date', '', 'Datum (freiwillig)'), inp('p', 'number', 'z. B. 62000', 'Kaufkurs (USD)'), inp('a', 'number', 'z. B. 500', 'Betrag (' + cur() + ')'), del); box.append(row);
     });
     ownSum(px, rNow, U);
