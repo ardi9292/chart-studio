@@ -19,6 +19,7 @@
   <div class="brand"><span class="logo" aria-hidden="true">₿</span><b>Chart Studio</b><button id="sideMin" title="Seitenleiste ein- oder ausklappen" aria-label="Seitenleiste ein- oder ausklappen">«</button></div>
   <button data-pg="chart"><i>▥</i><span>Chart</span></button>
   <div class="sh">Werkzeuge</div>
+  <button data-pg="spot"><i>◎</i><span>Spot-Trading</span></button>
   <button data-pg="map"><i>▦</i><span>Heatmap</span></button>
   <button data-pg="fng"><i>◐</i><span>Fear &amp; Greed</span></button>
   <button data-pg="rainbow"><i>◠</i><span>Rainbow-Chart</span></button>
@@ -105,6 +106,21 @@
 </main>
 <footer id="legend" class="legend"></footer>
 </div>
+<section id="pgSpot" class="pg" hidden>
+  <h1>Spot-Trading</h1>
+  <p class="sub">Kauf- und Verkaufszonen aus drei Merkmalen: EMA 200, Fear &amp; Greed und RSI – auf Wochenbasis wie im Wochenchart oder auf Tagesbasis. Eine Zone gilt, wenn mindestens zwei von drei zutreffen. Keine Anlageberatung. <span id="spMsg"></span></p>
+  <div class="row"><select id="spSym" aria-label="Markt"><option value="BTCUSDT">Bitcoin</option><option value="ETHUSDT">Ethereum</option><option value="SOLUSDT">Solana</option></select>
+    <div id="spBasis" class="seg"><button class="tb" data-b="w">Wochenbasis</button><button class="tb" data-b="d">Tagesbasis</button></div>
+    <div id="spRng" class="seg"><button class="tb" data-y="0">Alles</button><button class="tb" data-y="4">4 Jahre</button><button class="tb" data-y="2">2 Jahre</button><button class="tb" data-y="1">1 Jahr</button></div></div>
+  <div class="cards"><div class="card"><div class="k">Heute</div><div id="spState" class="mid">–</div><div id="spPrice" class="k"></div></div>
+    <div class="card"><div class="k">Merkmale für Kaufen</div><ul id="spBuy" class="crit"></ul></div>
+    <div class="card"><div class="k">Merkmale für Verkaufen</div><ul id="spSell" class="crit"></ul></div></div>
+  <div class="card"><canvas id="spCv" class="pc tall"></canvas>
+    <div class="lgd"><span><i style="background:#22c55e"></i>Kaufzone (kräftig = alle drei Merkmale)</span><span><i style="background:#f0525a"></i>Verkaufszone</span><span><i style="background:#fff"></i>Kurs</span><span><i style="background:#f5a742"></i><span id="spEmaL">EMA 200</span></span><span><i style="background:#8fd3ff"></i>Fächer möglicher Verläufe</span><span><i style="background:#c084fc"></i><span id="spRsiL">RSI 14</span></span><span><i style="background:#4fb7dd"></i>Fear &amp; Greed</span></div></div>
+  <div class="card"><div class="k">Wohin könnte es gehen?</div><p id="spProj"></p></div>
+  <div class="card"><div class="k">Rückblick: mittlere Kursveränderung (Median) nach Tagen in der jeweiligen Zone</div><table id="spStats" class="tbl"></table></div>
+  <p class="k">Die Tage einer Zone liegen meist dicht beieinander in wenigen Marktphasen; die Zahlen sind deshalb weniger aussagekräftig, als die Anzahl Tage vermuten lässt. Fear &amp; Greed gibt es erst seit Februar 2018 und gilt für den ganzen Krypto-Markt.</p>
+</section>
 <section id="pgMap" class="pg wide" hidden>
   <h1>Heatmap</h1>
   <p class="sub">Wer hat gewonnen, wer verloren? Grün = gestiegen, rot = gefallen; je kräftiger die Farbe, desto grösser die Bewegung.</p>
@@ -188,6 +204,7 @@
 <script src="app.js"></script>
 <script src="map.js"></script>
 <script src="extra.js"></script>
+<script src="spot.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>
