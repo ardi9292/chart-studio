@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.13.0';
+  const VERSION = '0.13.1';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -169,7 +169,8 @@
     const px = candles[candles.length - 1].c, best = (f) => out.filter(f).sort((x, y) => Math.abs(x.lo + x.hi - 2 * px) - Math.abs(y.lo + y.hi - 2 * px)).slice(0, 5);
     const sel = best((z) => z.hi < px).concat(best((z) => z.hi >= px)); out.length = 0; out.push(...sel);
     // Preise mit dem meisten Volumen (Näherung wie beim Volumenprofil)
-    const AW = A; // Volumen nur aus den Tageskerzen: frühere Jahre hatten ganz andere Umsätze let mn = Infinity, mx = -Infinity; for (const c of AW) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
+    const AW = A; // Volumen nur aus den Tageskerzen: frühere Jahre hatten ganz andere Umsätze
+    let mn = Infinity, mx = -Infinity; for (const c of AW) { mn = Math.min(mn, c.l); mx = Math.max(mx, c.h); }
     mn = Math.max(mn, px * 0.4); mx = Math.min(mx, px * 2.2); if (mx <= mn) return out; // nur Preise in Reichweite des Kurses
     const R = 120, vol = new Float64Array(R), sp = (mx - mn) || 1;
     for (const c of AW) {
