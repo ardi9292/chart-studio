@@ -6,10 +6,19 @@
   const MON = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
   const FNG = { 'Extreme Fear': 'Extreme Angst', Fear: 'Angst', Neutral: 'Neutral', Greed: 'Gier', 'Extreme Greed': 'Extreme Gier' };
 
+  // Handy: Leiste unten mit vier Seiten, der Rest unter «Mehr»
+  const more = (on) => { $('side').classList.toggle('more', on); $('sideMore').setAttribute('aria-expanded', on ? 'true' : 'false'); };
+  $('sideMore').addEventListener('click', (e) => { e.stopPropagation(); more(!$('side').classList.contains('more')); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#sideBox')) more(false); });
+  $('sideSet').addEventListener('click', () => more(false));
+  // Handy: Zeichenwerkzeuge eingeklappt, bis man sie braucht
+  const tools = $('tools'); tools.classList.add('min');
+  $('toolsTg').addEventListener('click', () => tools.classList.toggle('min'));
   function show(pg) {
     if (!PG[pg]) pg = 'chart';
     for (const k in PG) $(PG[k]).hidden = k !== pg;
     document.querySelectorAll('#side [data-pg]').forEach((b) => b.classList.toggle('on', b.dataset.pg === pg));
+    more(false); $('sideMore').classList.toggle('on', !!document.querySelector('#sideBox [data-pg="' + pg + '"]'));
     C.S.page = pg; C.save(); refresh(pg);
   }
   function refresh(pg) {

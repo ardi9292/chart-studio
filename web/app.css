@@ -1,4 +1,4 @@
-:root{--bg:#000;--panel:#16181a;--line:#3a4248;--text:#e8eaec;--dim:#aab2b8;--acc:#1648c8}
+:root{--bg:#0a101c;--panel:#0f1828;--line:#26344f;--text:#e8eaec;--dim:#aab2b8;--acc:#1648c8}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:row;background:var(--bg);color:var(--text);
@@ -87,7 +87,7 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
   .assist{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:60vh;z-index:6;border-left:0;border-top:1px solid var(--line)}
   .legend{display:none}
   .tools{width:40px}.tools button{width:34px}
-  .ohlc{font-size:11px;right:84px}
+  .ohlc{font-size:12px;right:84px}
   .pop{left:8px!important;right:8px;width:auto!important}
 }
 #stmenu .pop{width:460px;max-height:calc(100vh - 60px);overflow:auto}
@@ -112,7 +112,7 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .side{width:200px;flex:none;display:flex;flex-direction:column;gap:2px;padding:10px 8px;background:#0b1220;border-right:1px solid #1c2a44;overflow-y:auto}
 .side .brand{display:flex;align-items:center;gap:10px;padding:2px 6px 12px;font-size:15px}
 .side .logo{width:30px;height:30px;font-size:16px;border-radius:8px;background:#f5c518;color:#000}
-.side .sh{color:#6f7f99;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:14px 8px 4px}
+.side .sh{color:#6f7f99;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:14px 8px 4px}
 .side button{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:#aab8cf;text-align:left;white-space:nowrap}
 .side button i{font-style:normal;width:18px;text-align:center}
 .side button:hover{background:#131d31}
@@ -150,7 +150,7 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
   .chartpg,.pg{min-height:0}
   .pg{padding:18px 14px 40px}.pg h1{font-size:24px}.card .big{font-size:32px}.pc{height:260px}
 }
-.side .sync{color:#6f7f99;font-size:11px;padding:6px 10px;line-height:1.4}
+.side .sync{color:#8a99b3;font-size:12px;padding:6px 10px;line-height:1.4}
 .side .sync.ok{color:#86d98a}
 @media (max-width:900px){.side .sync{display:none}}
 .side .brand b{flex:1}
@@ -195,3 +195,25 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .side .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media (min-width:901px){.bar{flex-wrap:wrap;height:auto;min-height:44px;gap:6px 10px;padding:6px 12px 6px 0;overflow:visible}.bar .grow{flex:1 0 0;min-width:0}}
 @media (max-width:700px){#pgSpot .cards{grid-template-columns:1fr}.ohlc{background:rgba(0,0,0,.62);padding:2px 4px;left:4px;top:4px}}
+.pg .src{color:#8a99b3;font-size:12px;margin:-10px 0 16px;max-width:90ch}.pg .src:empty{display:none}
+.cards>.card{display:flex;flex-direction:column;margin-bottom:0}.cards{margin-bottom:16px}
+.card .mid{line-height:1.25;overflow-wrap:anywhere}
+.morebox{display:contents}#sideMore,#toolsTg{display:none}
+@media (max-width:900px){
+  .side{order:2;border-bottom:0;border-top:1px solid #1c2a44;padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow:visible;justify-content:space-around;gap:0;position:relative}
+  .side .brand{display:none}
+  .side>button,#sideMore{display:flex;flex-direction:column;justify-content:center;gap:2px;height:48px;flex:1 1 0;min-width:0;padding:0 2px;font-size:12px}
+  .side>button span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .morebox{display:none;position:absolute;right:6px;bottom:calc(100% + 6px);flex-direction:column;gap:2px;padding:6px;background:#0f1828;border:1px solid #26344f;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:20;min-width:210px}
+  .side.more .morebox{display:flex}
+  .morebox button{height:44px}.morebox .grow,.morebox .sync{display:none}
+}
+@media (max-width:700px){
+  .main{position:relative}
+  #toolsTg{display:block}
+  .tools.min{position:absolute;left:0;top:0;z-index:3;width:38px;padding:3px 0;background:none;border:0;overflow:visible}
+  .tools.min>*:not(#toolsTg){display:none}
+  .tools.min #toolsTg{background:rgba(15,24,40,.9);border:1px solid #26344f;border-radius:8px;height:34px}
+  .tools:not(.min) #toolsTg{background:var(--text);color:var(--bg)}
+  .tools.min~.wrap .ohlc{left:44px}
+}

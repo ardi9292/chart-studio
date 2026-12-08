@@ -30,7 +30,7 @@
     const left = Math.max(0, NEXT - st.h), done = (st.h - LAST.h) / 210000 * 100;
     $('hvMsg').textContent = (C.demo ? 'Demo-Betrieb · ' : '') + (st.live ? 'Blockhöhe von mempool.space, Stand ' + new Date(st.at).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) : 'Blockhöhe nicht erreichbar – mit 10 Minuten je Block geschätzt');
     $('hvDate').textContent = 'voraussichtlich am ' + dt(st.eta); $('hvBlock').textContent = st.h.toLocaleString('de-CH'); $('hvLeft').textContent = left.toLocaleString('de-CH');
-    $('hvAvg').textContent = (st.avg / 6e4).toFixed(2).replace('.', ',') + ' Minuten'; $('hvBar').style.width = Math.min(100, done).toFixed(2) + '%'; $('hvPct').textContent = done.toFixed(1) + ' % des Zeitraums seit dem Halving 2024 sind vorbei (Block ' + LAST.h.toLocaleString('de-CH') + ' bis ' + NEXT.toLocaleString('de-CH') + ')';
+    $('hvAvg').textContent = (st.avg / 6e4).toFixed(2).replace('.', ',') + ' Min.'; $('hvBar').style.width = Math.min(100, done).toFixed(2) + '%'; $('hvPct').textContent = done.toFixed(1) + ' % des Zeitraums seit dem Halving 2024 sind vorbei (Block ' + LAST.h.toLocaleString('de-CH') + ' bis ' + NEXT.toLocaleString('de-CH') + ')';
     const now = prices ? prices[prices.length - 1].c : null, p24 = at(LAST.t);
     $('hvSince').textContent = now && p24 ? (now / p24 >= 1 ? '+' : '') + ((now / p24 - 1) * 100).toFixed(1) + ' %' : '–'; $('hvSinceK').textContent = p24 ? 'Kurs am Halving-Tag ' + money(p24) + ' USD, heute ' + money(now) + ' USD' : '';
     const tb = $('hvTbl'); tb.textContent = '';

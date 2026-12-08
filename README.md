@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.32.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.33.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -93,6 +93,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.33.0 | Design: weniger Zonen als Vorgabe (je Seite die zwei nächsten und die stärkste, Schalter «Alle Zonen zeigen»), Handy mit Leiste unten und «Mehr», Zeichenwerkzeuge am Handy einklappbar, Stand und Quelle als eigene Zeile, ein Farbton für Chart und Seiten, Karten gleich hoch, Schrift mindestens 12 px |
 | 0.32.0 | Design-Durchsicht: Leiste oben bricht um statt Knöpfe abzuschneiden, Zonen-Beschriftung am linken Rand ohne Überlappung, einheitliche Symbole in der Seitenleiste, Handy: Spot-Karten untereinander, lesbare Kurszeile; Rechner-Beschriftung repariert |
 | 0.31.0 | Heatmap Aktien: 50 statt 17 Titel; Kurse 1 Stunde gültig (Börse zu: 4 Stunden), damit die Tagesgrenze von Twelve Data reicht |
 | 0.30.1 | Fehler behoben: Leiste oben war seit 0.30.0 zusammengedrückt (Stil des Halving-Balkens traf auch die Leiste) |

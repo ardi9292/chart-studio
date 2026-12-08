@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.32.0';
+  const VERSION = '0.33.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -88,7 +88,7 @@
       if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
       else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
       if (SCH[o.scheme] && o.sv === 2) S.scheme = o.scheme; // älterer Stand: einmalig auf die Vektorfarben umstellen
-      S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.sideMin = !!o.sideMin; if (o.dca && typeof o.dca === 'object') S.dca = o.dca; if (o.rev > 0) S.rev = +o.rev; S.fund = !!o.fund; S.oi = !!o.oi; S.fundMin = !!o.fundMin; S.oiMin = !!o.oiMin; if (typeof o.page === 'string') S.page = o.page; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
+      S.srAll = !!o.srAll; S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.sideMin = !!o.sideMin; if (o.dca && typeof o.dca === 'object') S.dca = o.dca; if (o.rev > 0) S.rev = +o.rev; S.fund = !!o.fund; S.oi = !!o.oi; S.fundMin = !!o.fundMin; S.oiMin = !!o.oiMin; if (typeof o.page === 'string') S.page = o.page; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk;
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
       if (o.st && typeof o.st === 'object') ST.forEach((r) => { const v = +o.st[r[0]]; if (r[0] !== 'h' && v >= r[2] && v <= r[3]) S.st[r[0]] = v; });
       S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
@@ -191,7 +191,14 @@
   }
   function drawZones() {
     const px = candles[candles.length - 1].c, labels = [];
-    for (const z of zones) {
+    // Vorgabe: je Seite die zwei nächsten Zonen und die stärkste der übrigen, dazu Volumen-Marken und die Zone am Kurs
+    let show = zones;
+    if (!S.srAll) {
+      const pick = (f, d) => { const a = zones.filter((z) => !z.vp && f(z)).sort((x, y) => d(x) - d(y)); return [...a.slice(0, 2), ...a.slice(2).sort((x, y) => (y.n || 0) - (x.n || 0)).slice(0, 1)]; };
+      const keep = new Set([...pick((z) => px > z.hi, (z) => px - z.hi), ...pick((z) => px < z.lo, (z) => z.lo - px)]);
+      show = zones.filter((z) => z.vp || keep.has(z) || (px <= z.hi && px >= z.lo));
+    }
+    for (const z of show) {
       const y0 = Y(z.hi), y1 = Y(z.lo); if (y1 < 0 || y0 > ch) continue;
       const kind = z.vp ? (z.main ? 'POC, meistes Volumen' : 'Viel Volumen') : px > z.hi ? 'Unterstützung' : px < z.lo ? 'Widerstand' : 'Zone am Kurs';
       const col = z.vp ? '#f5c518' : px > z.hi ? '#00c853' : px < z.lo ? '#ff5252' : '#e8eaec';
@@ -201,11 +208,11 @@
       labels.push({ y: ym, col, w: (z.vp ? 100 : 0) + (z.n || 0), t: kind + ' ' + fmt((z.lo + z.hi) / 2, 0) + (z.n ? ' · ' + z.n + '×' : '') });
     }
     // Beschriftung am linken Rand, die wichtigsten zuerst; was sich überdecken würde, bleibt weg
-    ctx.font = '11px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const used = [];
+    ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const used = [];
     for (const l of labels.sort((p, q) => q.w - p.w)) {
       if (l.y < 44 || l.y > ch - 8 || used.some((u) => Math.abs(u - l.y) < 15)) continue;
       used.push(l.y); const w = ctx.measureText(l.t).width;
-      ctx.globalAlpha = 0.78; ctx.fillStyle = '#000'; ctx.fillRect(4, l.y - 7.5, w + 8, 15);
+      ctx.globalAlpha = 0.78; ctx.fillStyle = '#0a101c'; ctx.fillRect(4, l.y - 8, w + 8, 16);
       ctx.globalAlpha = Math.min(1, S.st.srA * 6); ctx.fillStyle = l.col; ctx.fillText(l.t, 8, l.y + 0.5); ctx.globalAlpha = 1;
     }
   }
@@ -467,7 +474,7 @@
     rh = 0; for (const p of panes) { p.h = p.min ? 20 : ph; rh += p.h; }
     ch = H - TA - rh; ty = ch + rh;
     let pt = ch; for (const p of panes) { p.top = pt; pt += p.h; }
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#0a101c'; ctx.fillRect(0, 0, W, H);
     if (!candles.length) return;
     range();
     const n = candles.length, a = Math.max(0, Math.floor(iAt(0)) - 1), b = Math.min(n - 1, Math.ceil(iAt(cw)) + 1);
@@ -518,7 +525,7 @@
       ctx.stroke(); ctx.globalAlpha = 1;
     });
     if (!S.clean && zones.length) drawZones();
-    ctx.font = '11px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     for (const lv of S.clean ? [] : levels) {
       const y = Math.round(Y(lv.p)) + 0.5;
       ctx.globalAlpha = S.st.lvA; ctx.strokeStyle = lv.c; ctx.fillStyle = lv.c; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke(); ctx.setLineDash([]);
@@ -1166,7 +1173,8 @@
   load();
   $('ver').textContent = 'v' + VERSION; document.title = 'Chart Studio v' + VERSION;
   symMenu(); emaMenu(); $('risk').value = S.risk; showAssist(); loadFng(); setInterval(loadFng, 36e5);
-  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('cleanBtn').classList.toggle('on', S.clean); $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('fund').checked = S.fund; $('oi').checked = S.oi; $('sr').checked = S.sr; $('ribbon').checked = S.ribbon; swatches(); legend(); styleMenu(); setTool('cursor');
+  $('scheme').value = S.scheme; $('vp').checked = S.vp; $('cleanBtn').classList.toggle('on', S.clean); $('rsi').checked = S.rsi; $('macd').checked = S.macd; $('lv').checked = S.lv; $('srAll').checked = !!S.srAll; $('fund').checked = S.fund; $('oi').checked = S.oi; $('sr').checked = S.sr; $('ribbon').checked = S.ribbon; swatches(); legend(); styleMenu(); setTool('cursor');
+  $('srAll').addEventListener('change', (e) => { S.srAll = e.target.checked; save(); dirty = true; });
   new ResizeObserver(resize).observe(wrap); resize();
   (function loop() { if (dirty) draw(); requestAnimationFrame(loop); })();
   loadTf(S.tf);

@@ -102,7 +102,7 @@
       x.fillStyle = 'rgba(' + c + ',' + (b.all ? 0.34 : 0.2) + ')'; x.fillRect(bx0, by, bw, bh);
       x.strokeStyle = 'rgb(' + c + ')'; x.lineWidth = b.all ? 2 : 1.2; x.strokeRect(bx0 + 0.5, by + 0.5, bw, bh);
       x.fillStyle = 'rgba(' + c + ',.3)'; x.fillRect(bx0, T + ph + 10, bw, SUB); // Markierung im unteren Feld
-      if (bw > 26 || yrs < 2.5) { x.fillStyle = b.z > 0 ? '#86efac' : '#fca5a5'; x.textAlign = 'center'; x.font = '11px ' + FONT; const ty = b.z > 0 ? by + bh + 9 : by - 9; x.fillText((b.z > 0 ? 'Kauf ' : 'Verkauf ') + C.fmt(b.lo).replace(/\.\d+$/, '') + '–' + C.fmt(b.hi).replace(/\.\d+$/, ''), Math.max(PL + 60, Math.min(PL + pw - 60, bx0 + bw / 2)), ty); x.font = '12px ' + FONT; }
+      if (bw > 26 || yrs < 2.5) { x.fillStyle = b.z > 0 ? '#86efac' : '#fca5a5'; x.textAlign = 'center'; x.font = '12px ' + FONT; const ty = b.z > 0 ? by + bh + 9 : by - 9; x.fillText((b.z > 0 ? 'Kauf ' : 'Verkauf ') + C.fmt(b.lo).replace(/\.\d+$/, '') + '–' + C.fmt(b.hi).replace(/\.\d+$/, ''), Math.max(PL + 60, Math.min(PL + pw - 60, bx0 + bw / 2)), ty); x.font = '12px ' + FONT; }
     }
     line((d) => d.c, '#fff', 1.6, Y);
     if (D.fan) {

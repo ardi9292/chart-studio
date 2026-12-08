@@ -22,6 +22,8 @@
   <button data-pg="spot"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Spot-Trading</span></button>
   <button data-pg="map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M12 4v16M12 11h9M3 14h9"/></svg><span>Heatmap</span></button>
   <button data-pg="fng"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-6"/><circle cx="12" cy="17" r="1.2"/></svg><span>Fear &amp; Greed</span></button>
+  <button id="sideMore" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h0M12 12h0M19 12h0" stroke-width="3"/></svg><span>Mehr</span></button>
+  <div id="sideBox" class="morebox">
   <button data-pg="rainbow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0"/></svg><span>Rainbow-Chart</span></button>
   <button data-pg="alt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="5.5"/><circle cx="16" cy="15" r="4.5"/></svg><span>Altcoin-Season</span></button>
   <button data-pg="halv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><span>Halving-Countdown</span></button>
@@ -30,6 +32,7 @@
   <div class="grow"></div>
   <div id="syncMsg" class="sync" role="status"></div>
   <button id="sideSet"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg><span>Einstellungen</span></button>
+  </div>
 </nav>
 <div id="pgChart" class="chartpg">
 <header class="bar">
@@ -55,6 +58,7 @@
     <label><input type="checkbox" id="vp" checked> Volumenprofil (sichtbarer Bereich)</label>
     <label><input type="checkbox" id="ribbon"> EMA-Ribbon (20 bis 55)</label>
     <label><input type="checkbox" id="sr" checked> Unterstützung und Widerstand (Vorschläge, aus Tageskerzen)</label>
+    <label><input type="checkbox" id="srAll"> Alle Zonen zeigen (sonst je Seite die zwei nächsten und die stärkste)</label>
     <label><input type="checkbox" id="lv"> Marken: Tageseröffnung, Hoch/Tief Vortag und Vorwoche</label>
     <div class="mh">Vektorkerzen (PVSRA) wählen Sie unter «Kerzen», Liquidationen als eigenen Tab.</div>
   </div></details>
@@ -72,6 +76,7 @@
 <nav id="tabs" class="tabs" aria-label="Tabs"></nav>
 <main class="main">
   <aside id="tools" class="tools" aria-label="Zeichenwerkzeuge">
+    <button id="toolsTg" title="Zeichenwerkzeuge ein- oder ausklappen" aria-label="Zeichenwerkzeuge ein- oder ausklappen">✎</button>
     <button data-tool="cursor" title="Auswählen / Verschieben (Esc)">↖</button>
     <button data-tool="line" title="Trendlinie">╱</button>
     <button data-tool="ray" title="Strahl (nach rechts verlängert)">⟋</button>
@@ -109,7 +114,8 @@
 </div>
 <section id="pgSpot" class="pg" hidden>
   <h1>Spot-Trading</h1>
-  <p class="sub">Kauf- und Verkaufszonen aus drei Merkmalen: EMA 200, Fear &amp; Greed und RSI – auf Wochenbasis wie im Wochenchart oder auf Tagesbasis. Eine Zone gilt, wenn mindestens zwei von drei zutreffen. Keine Anlageberatung. <span id="spMsg"></span></p>
+  <p class="sub">Kauf- und Verkaufszonen aus drei Merkmalen: EMA 200, Fear &amp; Greed und RSI – auf Wochenbasis wie im Wochenchart oder auf Tagesbasis. Eine Zone gilt, wenn mindestens zwei von drei zutreffen. Keine Anlageberatung.</p>
+  <div id="spMsg" class="src" role="status"></div>
   <div class="row"><select id="spSym" aria-label="Markt"><option value="BTCUSDT">Bitcoin</option><option value="ETHUSDT">Ethereum</option><option value="SOLUSDT">Solana</option></select>
     <div id="spBasis" class="seg"><button class="tb" data-b="w">Wochenbasis</button><button class="tb" data-b="d">Tagesbasis</button></div>
     <div id="spRng" class="seg"><button class="tb" data-y="0">Alles</button><button class="tb" data-y="4">4 Jahre</button><button class="tb" data-y="2">2 Jahre</button><button class="tb" data-y="1">1 Jahr</button></div></div>
@@ -143,7 +149,8 @@
 </section>
 <section id="pgRainbow" class="pg" hidden>
   <h1>Bitcoin-Rainbow-Chart</h1>
-  <p class="sub">Langfristige Einordnung des Bitcoin-Kurses auf einer logarithmischen Skala: unten (blau) historisch günstig, oben (rot) historisch überhitzt. Eigene Berechnung, keine Anlageberatung und keine Prognose. <span id="rbMsg"></span></p>
+  <p class="sub">Langfristige Einordnung des Bitcoin-Kurses auf einer logarithmischen Skala: unten (blau) historisch günstig, oben (rot) historisch überhitzt. Eigene Berechnung, keine Anlageberatung und keine Prognose.</p>
+  <div id="rbMsg" class="src" role="status"></div>
   <div class="cards"><div class="card"><div class="k">Bitcoin jetzt</div><div id="rbNow" class="mid">–</div></div>
     <div class="card"><div class="k">Aktuelles Band</div><div id="rbBand" class="mid">–</div></div>
     <div class="card"><div class="k">Mitte des Regenbogens heute</div><div id="rbMid" class="mid">–</div></div>
@@ -162,7 +169,8 @@
 </section>
 <section id="pgHalv" class="pg" hidden>
   <h1>Bitcoin-Halving</h1>
-  <p class="sub">Alle 210'000 Blöcke halbiert sich die Belohnung für neue Blöcke – rund alle vier Jahre. Das nächste Halving senkt sie von 3,125 auf 1,5625 BTC. <span id="hvMsg"></span></p>
+  <p class="sub">Alle 210'000 Blöcke halbiert sich die Belohnung für neue Blöcke – rund alle vier Jahre. Das nächste Halving senkt sie von 3,125 auf 1,5625 BTC.</p>
+  <div id="hvMsg" class="src" role="status"></div>
   <div class="card"><div class="k">Countdown bis zum nächsten Halving · <span id="hvDate"></span></div>
     <div class="count" role="timer" aria-live="off"><div><b id="hvD">–</b><span>Tage</span></div><div><b id="hvH">–</b><span>Stunden</span></div><div><b id="hvM">–</b><span>Minuten</span></div><div><b id="hvS">–</b><span>Sekunden</span></div></div>
     <div class="hbar"><div id="hvBar"></div></div><div id="hvPct" class="k"></div></div>
@@ -176,7 +184,8 @@
 </section>
 <section id="pgEtf" class="pg" hidden>
   <h1>Bitcoin-ETF-Flows</h1>
-  <p class="sub">Tägliche Netto-Zu- und Abflüsse der US-Spot-Bitcoin-ETFs in US-Dollar. Quelle: SoSoValue (automatisch) oder Farside Investors (von Hand). <span id="etfAt"></span></p>
+  <p class="sub">Tägliche Netto-Zu- und Abflüsse der US-Spot-Bitcoin-ETFs in US-Dollar. Quelle: SoSoValue (automatisch) oder Farside Investors (von Hand).</p>
+  <div id="etfAt" class="src" role="status"></div>
   <div id="etfRange" class="seg"><button data-n="1">Letzter Tag</button><button data-n="7">7 Tage</button><button data-n="30">30 Tage</button><button data-n="90">90 Tage</button><button data-n="0">Alles</button></div>
   <div class="card"><div id="etfLbl" class="k">Netto-Flow</div><div id="etfSum" class="big">–</div></div>
   <div class="card"><div class="k">Netto-Flow je Tag (Balken, links) und Bitcoin-Kurs (Linie, rechts)</div><canvas id="etfCv" class="pc"></canvas></div>
@@ -208,7 +217,8 @@
     <p class="k">Ohne Gebühren und Steuern. Die Eingaben werden je Markt auf diesem Gerät gespeichert.</p>
   </div>
   <h2>Sparplan (DCA)</h2>
-  <p class="sub">Was wäre aus regelmässigen Käufen geworden? Rückrechnung mit echten Tageskursen, auf Wunsch mit mehr Käufen in Kaufzonen. Keine Anlageberatung. <span id="dMsg"></span></p>
+  <p class="sub">Was wäre aus regelmässigen Käufen geworden? Rückrechnung mit echten Tageskursen, auf Wunsch mit mehr Käufen in Kaufzonen. Keine Anlageberatung.</p>
+  <div id="dMsg" class="src" role="status"></div>
   <div class="card dca">
     <label>Markt<select id="dSym"><option value="BTCUSDT">Bitcoin</option><option value="ETHUSDT">Ethereum</option><option value="SOLUSDT">Solana</option></select></label>
     <label>Währung der Beträge<select id="dCur"><option value="USD">US-Dollar</option><option value="CHF">Franken</option></select></label>
@@ -228,7 +238,8 @@
   <div class="card"><div id="dOwn"></div><button id="dOwnAdd" class="tb">+ Kauf hinzufügen</button></div>
   <div id="dOwnOut" class="cards"></div>
   <h2>Blick in die Zukunft</h2>
-  <p class="sub">Wenn ich mit dem Betrag und Rhythmus von oben weiter spare: drei Annahmen zur Kursentwicklung pro Jahr, frei wählbar. Das sind Rechenbeispiele, keine Vorhersage. <span id="fMsg"></span></p>
+  <p class="sub">Wenn ich mit dem Betrag und Rhythmus von oben weiter spare: drei Annahmen zur Kursentwicklung pro Jahr, frei wählbar. Das sind Rechenbeispiele, keine Vorhersage.</p>
+  <div id="fMsg" class="src" role="status"></div>
   <div class="card dca">
     <label>Jahre<input id="fYears" type="number" min="1" max="30" step="1" inputmode="numeric"></label>
     <label>Starten mit<select id="fStart"><option value="plan">Bestand aus dem Sparplan oben</option><option value="own">Meinen Käufen</option><option value="both">Sparplan und meinen Käufen</option><option value="none">Null</option></select></label>
