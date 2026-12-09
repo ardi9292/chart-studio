@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.40.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.41.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -101,6 +101,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.41.0 | Erkannte Muster im Chart anklickbar: erster Klick hebt das Muster hervor (kräftige Linien, Punkte beschriftet, Einstieg/Stop/Ziel, übrige Muster treten zurück), zweiter Klick öffnet die Prüfung; Nackenlinie in eigener Farbe mit Beschriftung; gewählte Muster kräftiger gezeichnet |
 | 0.40.0 | Markt-Radar (neuer Reiter): Zeiteinheiten-Übersicht (15 Min bis Woche), Scanner über 17 Krypto-Märkte, Derivate-Daten (Funding, Long/Short-Konten, Open Interest); RSI-Divergenzen im Chart; Checkliste um Volumen und Divergenz erweitert (10 Fragen); 14 weitere Krypto-Märkte im Chart |
 | 0.39.0 | Replay: vergangene Kurse Kerze für Kerze abspielen (Tempo, Einzelschritt, Startpunkt wählen), Papier-Trades im Replay als Übung; Rückrechnung im Muster-Lexikon: Trefferquote und Schnitt je Muster über die geladenen Kerzen, ohne Blick in die Zukunft |
 | 0.38.0 | Alarme: Preis-Alarm per Klick im Chart (Werkzeug 🔔) oder Eingabe, Meldungen für erkannte/bestätigte Muster, RSI-Extreme, Zonen und Papier-Trades; Ton, Einblendung und Geräte-Mitteilung – nur solange die App offen ist |

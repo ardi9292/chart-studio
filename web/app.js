@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.40.0';
+  const VERSION = '0.41.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -964,13 +964,14 @@
       if (pending) { if (m.y < ch) pending.pts[pending.pts.length - 1] = toPt(m); }
       else if (m.x < cw && panes.some((p) => !p.min) && Math.abs(m.y - ch) <= 5) cv.style.cursor = 'row-resize';
       else if (m.x < 190 && panes.some((p) => m.y >= p.top && m.y < p.top + 20)) cv.style.cursor = 'pointer';
-      else if (tool === 'cursor') cv.style.cursor = m.x >= cw ? 'ns-resize' : m.y >= ty ? 'ew-resize' : hit(m) ? 'move' : 'default';
+      else if (tool === 'cursor') cv.style.cursor = m.x >= cw ? 'ns-resize' : m.y >= ty ? 'ew-resize' : hit(m) ? 'move' : window.__pat && window.__pat.ghostAt(m, segDist) >= 0 ? 'pointer' : 'default';
       return;
     }
     if (drag.type === 'split') {
       const nO = panes.filter((p) => !p.min).length, nC = panes.length - nO;
       S.ph = Math.max(0.06, Math.min(0.7 / nO, (H - TA - m.y - nC * 20) / nO / (H - TA)));
     } else if (drag.type === 'pan') {
+      if (Math.abs(m.x - drag.m.x) + Math.abs(m.y - drag.m.y) > 5) drag.mv = true;
       view.right = drag.r - (m.x - drag.m.x) / view.barW;
       if (view.auto && !drag.flat && Math.abs(m.y - drag.m.y) > 4) view.auto = false; // frei verschieben: Preisachse lösen
       if (!view.auto && !drag.flat) { const dp = (m.y - drag.m.y) / ch * (drag.hi - drag.lo); view.pmin = drag.lo + dp; view.pmax = drag.hi + dp; }
@@ -1001,6 +1002,7 @@
       else if (g.moved) { pending = g.d; advance(); }
       else pending = g.d; // Klick–Klick: zweiter Punkt folgt
     } else if (g.type === 'move' && g.saved || g.type === 'split') save();
+    else if (g.type === 'pan' && !g.mv && !g.flat && window.__pat) window.__pat.tap(g.m, segDist); // einfacher Klick: blasses Muster hervorheben oder öffnen
     dirty = true;
   }
   cv.addEventListener('mousedown', (e) => e.preventDefault());

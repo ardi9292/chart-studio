@@ -195,16 +195,24 @@
     ctx.fillStyle = '#0a101c'; ctx.globalAlpha = 0.85; ctx.fillRect(x1 - w, y - 9, w, 18); ctx.globalAlpha = 1;
     ctx.fillStyle = col; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(text, x1 - 5, y + 0.5); ctx.restore();
   }
+  // Nackenlinie: immer in einer eigenen Farbe, damit sie sich vom Muster abhebt
+  const neckCol = (col) => (/^#(2979ff|4fc3f7|00e5ff)$/i.test(col) ? '#ffb74d' : '#00e5ff');
+  function neckLine(ctx, E, A, col, strong) {
+    const i0 = A.geo.from, i1 = A.lv.jr + Math.max(6, A.lv.span * 0.35), nc = neckCol(col), x1 = E.X(i1), y1 = E.Y(A.geo.neck(i1));
+    ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = nc; ctx.setLineDash([7, 4]); ctx.lineWidth = strong ? 2.4 : 1.8;
+    ctx.beginPath(); ctx.moveTo(E.X(i0), E.Y(A.geo.neck(i0))); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = '600 12px Inter,"Segoe UI",sans-serif'; ctx.fillStyle = nc; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('Nackenlinie', x1 + 6, y1);
+    ctx.restore();
+  }
   function draw(ctx, d, E, active, col) {
     const def = BY[d.k]; if (!def) return;
     const A = analyse(d, E), P = d.pts.map(E.px), XI = (i) => E.X(i);
-    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = active ? 2.2 : 1.7; ctx.lineJoin = 'round';
+    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = active ? 3 : 1.7; ctx.lineJoin = 'round';
     if (def.g === 'rev') {
+      if (active) { ctx.globalAlpha = 0.14; ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
       ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
-      if (A.geo.neck) {
-        const i0 = A.geo.from, i1 = A.lv.jr + Math.max(6, A.lv.span * 0.35);
-        ctx.setLineDash([3, 3]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(XI(i0), E.Y(A.geo.neck(i0))); ctx.lineTo(XI(i1), E.Y(A.geo.neck(i1))); ctx.stroke(); ctx.setLineDash([]);
-      }
+      if (A.geo.neck && A.lv) neckLine(ctx, E, A, col, active);
+      ctx.fillStyle = col; ctx.strokeStyle = col;
       ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'center';
       P.forEach((p, k) => { const below = (k % 2 === 1) === (def.s > 0); ctx.textBaseline = below ? 'top' : 'bottom'; ctx.fillText(def.lab[k], p.x, p.y + (below ? 7 : -7)); });
     } else {
@@ -341,28 +349,63 @@
     scanSig = s; clearTimeout(scanT); scanT = setTimeout(() => { if (lastE) { found = scan(lastE); badge(); C.pat.redraw(); } }, 250);
   }
   // Noch offene Funde im Chart andeuten: je Fund eigene Farbe, getönte Fläche und Namensschild
+  let focus = '';
+  const fkey = (f) => f.k + '|' + f.pts[0].t + '|' + f.pts[f.pts.length - 1].t;
+  const fA = (f, E) => { const n = E.candles.length, c = n ? E.candles[n - 1].c : 0; if (!f._A || f._n !== n || f._c !== c) { f._A = analyse({ type: 'pat', k: f.k, pts: f.pts }, E); f._n = n; f._c = c; } return f._A; };
   function ghosts(ctx, E) {
     if (!found.length) return;
-    ctx.save(); ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.font = '600 12px Inter,"Segoe UI",sans-serif'; ctx.textBaseline = 'middle';
-    const used = [];
-    for (const f of found) {
-      if (!live(f) || placed(f)) continue;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.font = '600 12px Inter,"Segoe UI",sans-serif'; ctx.textBaseline = 'middle';
+    const used = [], vis = found.filter((f) => live(f) && !placed(f));
+    if (focus && !vis.some((f) => fkey(f) === focus)) focus = '';
+    vis.sort((x, y) => (fkey(x) === focus) - (fkey(y) === focus)); // das angeklickte zuletzt, also zuoberst
+    for (const f of vis) {
+      const on = fkey(f) === focus, dim = focus && !on ? 0.3 : 1;
       const P = f.pts.map(E.px), def = BY[f.k], poly = def.g === 'rev' ? P : [P[0], P[1], P[3], P[2]];
-      ctx.strokeStyle = f.col; ctx.fillStyle = f.col;
-      ctx.globalAlpha = 0.1; ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 0.9; ctx.setLineDash([6, 4]); ctx.beginPath();
+      ctx.strokeStyle = f.col; ctx.fillStyle = f.col; ctx.lineWidth = on ? 3.2 : 1.6;
+      ctx.globalAlpha = (on ? 0.24 : 0.1) * dim; ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 0.9 * dim; ctx.setLineDash(on ? [] : [6, 4]); ctx.beginPath();
       if (def.g === 'rev') P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); else { ctx.moveTo(P[0].x, P[0].y); ctx.lineTo(P[1].x, P[1].y); ctx.moveTo(P[2].x, P[2].y); ctx.lineTo(P[3].x, P[3].y); }
       ctx.stroke(); ctx.setLineDash([]);
-      for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); }
+      for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, on ? 5 : 3, 0, 7); ctx.fill(); }
+      const A = def.g === 'rev' || on ? fA(f, E) : null;
+      if (A && def.g === 'rev' && A.geo.neck && A.lv) { ctx.globalAlpha = dim; neckLine(ctx, E, A, f.col, on); }
+      if (on && A && A.lv) {
+        ctx.globalAlpha = 1; ctx.font = '12px Inter,"Segoe UI",sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = f.col;
+        if (def.g === 'rev') P.forEach((p, k) => { const below = (k % 2 === 1) === (def.s > 0); ctx.textBaseline = below ? 'top' : 'bottom'; ctx.fillText(def.lab[k], p.x, p.y + (below ? 9 : -9)); });
+        const lv = A.lv, x0 = E.X(lv.jr), x1 = Math.min(E.cw - 2, Math.max(x0 + 150, E.X(lv.jr + Math.max(8, lv.span * 0.5))));
+        if (A.lv2) { level(ctx, x0, x1, E.Y(lv.entry), COL.target, 'Einstieg Long über ' + E.fmt(lv.entry)); level(ctx, x0, x1, E.Y(A.lv2.entry), COL.stop, 'Einstieg Short unter ' + E.fmt(A.lv2.entry)); }
+        else { level(ctx, x0, x1, E.Y(lv.entry), COL.entry, 'Einstieg ' + E.fmt(lv.entry)); level(ctx, x0, x1, E.Y(lv.stop), COL.stop, 'Stop ' + E.fmt(lv.stop)); level(ctx, x0, x1, E.Y(lv.target), COL.target, 'Ziel ' + E.fmt(lv.target)); }
+        ctx.font = '600 12px Inter,"Segoe UI",sans-serif'; ctx.textBaseline = 'middle';
+      }
       // Namensschild in der Farbe des Musters, über dessen höchstem Punkt; Schilder weichen einander aus
-      const top = P.reduce((m, p) => p.y < m.y ? p : m, P[0]), text = def.n + ' · ' + (f.state === 'conf' ? 'bestätigt' : 'offen'), w = ctx.measureText(text).width + 14;
-      let lx = Math.max(4, Math.min(E.cw - w - 4, top.x - w / 2)), ly = Math.max(52, top.y - 18);
+      const top = P.reduce((m, p) => p.y < m.y ? p : m, P[0]), text = def.n + ' · ' + (f.state === 'conf' ? 'bestätigt' : 'offen') + (on ? ' · nochmals klicken zum Prüfen' : ''), w = ctx.measureText(text).width + 14;
+      let lx = Math.max(4, Math.min(E.cw - w - 4, top.x - w / 2)), ly = Math.max(52, top.y - (on ? 30 : 18));
       while (used.some((u) => lx < u.x + u.w + 4 && lx + w + 4 > u.x && Math.abs(u.y - ly) < 22)) ly += 23;
-      used.push({ x: lx, y: ly, w });
-      ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(lx + w / 2, ly); ctx.stroke();
-      ctx.globalAlpha = 1; ctx.fillStyle = f.col; ctx.fillRect(lx, ly - 10, w, 20); ctx.fillStyle = '#0a101c'; ctx.textAlign = 'left'; ctx.fillText(text, lx + 7, ly + 0.5);
+      used.push({ x: lx, y: ly, w }); f._pill = { x: lx, y: ly - 10, w, h: 20 }; f._P = P;
+      ctx.strokeStyle = f.col; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.5 * dim; ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(lx + w / 2, ly); ctx.stroke();
+      ctx.globalAlpha = on ? 1 : 0.95 * (focus ? 0.55 : 1); ctx.fillStyle = f.col; ctx.fillRect(lx, ly - 10, w, 20);
+      if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(lx - 0.5, ly - 10.5, w + 1, 21); }
+      ctx.fillStyle = '#0a101c'; ctx.textAlign = 'left'; ctx.fillText(text, lx + 7, ly + 0.5);
     }
     ctx.restore();
+  }
+  // welcher blasse Fund liegt unter dem Zeiger? Schild zuerst, dann die Linien
+  function ghostAt(m, segDist) {
+    let best = -1;
+    found.forEach((f, i) => {
+      if (!live(f) || placed(f) || !f._P) return; const P = f._P, q = f._pill, def = BY[f.k];
+      let ok = q && m.x >= q.x && m.x <= q.x + q.w && m.y >= q.y && m.y <= q.y + q.h;
+      if (!ok) { if (def.g === 'rev') { for (let k = 1; k < P.length && !ok; k++) ok = segDist(m, P[k - 1], P[k]) < 8; } else ok = segDist(m, P[0], P[1]) < 8 || segDist(m, P[2], P[3]) < 8; }
+      if (ok && (best < 0 || fkey(f) === focus)) best = i;
+    });
+    return best;
+  }
+  // Klick im Chart: erster Klick hebt den Fund hervor, zweiter öffnet die Prüfung, Klick daneben hebt die Hervorhebung auf
+  function tap(m, segDist) {
+    const i = ghostAt(m, segDist);
+    if (i < 0) { if (focus) { focus = ''; C.pat.redraw(); } return false; }
+    if (fkey(found[i]) === focus) { focus = ''; open(i); } else { focus = fkey(found[i]); C.pat.redraw(); }
+    return true;
   }
   function open(i) {
     const f = found[i]; if (!f || !lastE) return;
@@ -430,5 +473,5 @@
     }
     return { n: N, t0: cs[0].t, t1: cs[N - 1].t, rows: [...by.values()].map((r) => Object.assign(r, { name: BY[r.k].n })).sort((a, b) => b.n - a.n) };
   }
-  window.__pat = { draw, hit, make, panel, analyse, snap, scan, ghosts, open, backtest, list: PATS, get found() { return found; } };
+  window.__pat = { ghostAt, tap, draw, hit, make, panel, analyse, snap, scan, ghosts, open, backtest, list: PATS, get found() { return found; } };
 })();
