@@ -295,3 +295,19 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .rdp{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:#16233b;color:#c9d3e3}.rdp.up{background:#0f3d2a;color:#69f0ae}.rdp.dn{background:#3d1519;color:#ff8a80}.rdp.wait{background:#3d330f;color:#f5c518}
 #pgRadar .jrt th[data-s]{cursor:pointer;text-decoration:underline dotted}#pgRadar .card{padding:10px 14px}#pgRadar .jrwrap{padding:0}.rdk .jrv{font-size:20px}.rdk .lexno{margin:6px 0 0}
 #pgRadar .jrt .tb{height:26px;border-radius:6px}
+
+.cyschema{display:block;width:100%;height:360px}.cychart{display:block;width:100%;height:440px;margin-top:6px}
+.cybig{font-size:34px;font-weight:800;line-height:1.2;margin:2px 0 6px}.cybig span{display:block;font-size:13px;font-weight:500;color:#aab8cf}
+.cyq{font-style:italic;color:#c9d3e3;margin:4px 0}.cywhy{margin:4px 0 8px;padding-left:20px}.cywhy li{margin:3px 0}.cynow p{max-width:90ch}
+.cylist{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.cyrow{display:flex;gap:12px;background:#0f1828;border:1px solid #1c2a44;border-radius:12px;padding:12px 14px}.cyrow.on{border-color:#fff;box-shadow:0 0 0 1px #fff inset}
+.cyrow i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;color:#0a101c}
+.cyrow span{color:#8a99b3;font-size:12px}.cyrow p{margin:4px 0 0;font-size:13px;color:#c9d3e3}
+@media (max-width:700px){.cyschema{height:300px}.cychart{height:340px}.cybig{font-size:26px}.cylist{grid-template-columns:1fr}}
+
+.mvcv{display:block;width:100%;height:480px;touch-action:pan-y;cursor:crosshair}.mvleg{color:#aab8cf;font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.mvleg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-left:10px}
+.cybig.up{color:#69f0ae}.cybig.dn{color:#ff8a80}.mvk{margin-top:10px}.mvk .card{background:#0a101c}.mvk .jrv{font-size:20px}.mvk .lexno{margin:4px 0 0}
+#pgMvrv .row .seg{margin:0}
+@media (max-width:700px){.mvcv{height:360px}}
+
+#cyMsg,#mvMsg{position:static;margin:12px 0 0;padding:0}

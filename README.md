@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.41.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.42.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -36,6 +36,8 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 - Replay (Chart Kerze für Kerze abspielen, mit Übungs-Trades) und Rückrechnung der Mustererkennung (Trefferquote je Muster im geladenen Chart)
 - Markt-Radar: Trend, RSI, MACD, Divergenz, Volumen und Muster über fünf Zeiteinheiten; Scanner über alle Krypto-Märkte; Derivate-Daten von Binance Futures (nur Krypto, ohne Schlüssel)
 - RSI-Divergenzen automatisch im Chart und im RSI-Feld eingezeichnet
+- Marktzyklus: Schaubild der Zyklus-Psychologie, automatisch erkannte Phase für Bitcoin, eingefärbter Kursverlauf seit 2017
+- MVRV-Z-Score für Bitcoin (Daten: Coin Metrics Community-API, kostenlos, ohne Schlüssel)
 - Heatmap (Seitenleiste): Kacheln für Krypto (Grösse = Marktkapitalisierung; 24 Std, 7 Tage, 30 Tage, 1 Jahr) und 50 grosse US-Aktien nach Branche (Grösse = Handelsumsatz je Tag); Klick auf eine Kachel öffnet den Chart, wenn der Titel in der App ist.
 - Spot-Trading (Seitenleiste): Kauf- und Verkaufszonen für Bitcoin, Ethereum und Solana aus drei Merkmalen (Kurs unter bzw. weit über der EMA 200, Fear & Greed extrem, RSI überverkauft bzw. überkauft; Zone ab zwei von drei), auf Wochen- oder Tagesbasis; Verlauf seit 2017, Rückblick-Tabelle und Fächer, wie es nach früheren Tagen in derselben Zone weiterging.
 - Rainbow-Chart (Seitenleiste): Bitcoin-Wochenkurse auf logarithmischer Skala mit neun Farbbändern um eine Trendlinie; eigene Berechnung aus Binance-Kursen seit 2017.
@@ -101,6 +103,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.42.0 | Zwei neue Reiter: «Marktzyklus» (13 Gefühlsphasen von Unglaube über Euphorie bis Depression, automatisch auf die Bitcoin-Wochenkerzen angewendet, mit aktueller Phase und Begründung) und «MVRV-Z-Score» (Marktwert, realisierter Wert und Z-Score seit 2010 mit roter und grüner Zone) |
 | 0.41.0 | Erkannte Muster im Chart anklickbar: erster Klick hebt das Muster hervor (kräftige Linien, Punkte beschriftet, Einstieg/Stop/Ziel, übrige Muster treten zurück), zweiter Klick öffnet die Prüfung; Nackenlinie in eigener Farbe mit Beschriftung; gewählte Muster kräftiger gezeichnet |
 | 0.40.0 | Markt-Radar (neuer Reiter): Zeiteinheiten-Übersicht (15 Min bis Woche), Scanner über 17 Krypto-Märkte, Derivate-Daten (Funding, Long/Short-Konten, Open Interest); RSI-Divergenzen im Chart; Checkliste um Volumen und Divergenz erweitert (10 Fragen); 14 weitere Krypto-Märkte im Chart |
 | 0.39.0 | Replay: vergangene Kurse Kerze für Kerze abspielen (Tempo, Einzelschritt, Startpunkt wählen), Papier-Trades im Replay als Übung; Rückrechnung im Muster-Lexikon: Trefferquote und Schnitt je Muster über die geladenen Kerzen, ohne Blick in die Zukunft |

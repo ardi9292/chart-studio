@@ -27,6 +27,8 @@
   <button data-pg="radar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg><span>Markt-Radar</span></button>
   <button data-pg="journal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16l2 2 4-4"/></svg><span>Trade-Journal</span></button>
   <button data-pg="lex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4M9 8h6M9 12h4"/></svg><span>Muster-Lexikon</span></button>
+  <button data-pg="cycle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18c3 0 4-3 6-8s3-6 4-6 2 2 4 8 3 6 6 6"/></svg><span>Marktzyklus</span></button>
+  <button data-pg="mvrv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M3 16l3-9 3 11 3-15 3 13 3-6 3 5"/></svg><span>MVRV-Z-Score</span></button>
   <button data-pg="rainbow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0"/></svg><span>Rainbow-Chart</span></button>
   <button data-pg="alt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="5.5"/><circle cx="16" cy="15" r="4.5"/></svg><span>Altcoin-Season</span></button>
   <button data-pg="halv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><span>Halving-Countdown</span></button>
@@ -230,6 +232,25 @@
   <div class="row"><div id="rdTf" class="seg"></div><button class="tb" id="rdGo">Jetzt suchen</button><span id="rdMsg" class="lexno"></span></div>
   <div id="rdScan" class="card"></div>
 </section>
+<section id="pgCycle" class="pg wide" hidden>
+  <h1>Marktzyklus</h1>
+  <p class="sub">Die Psychologie eines Marktzyklus: von Unglaube über Euphorie bis Kapitulation und Depression. Die App wendet das Schema automatisch auf die Bitcoin-Wochenkerzen an und zeigt, in welcher Phase wir stehen.</p>
+  <div id="cyNow" class="card cynow"></div>
+  <div class="card"><div class="k">Das Schema</div><canvas id="cySchema" class="cyschema" role="img" aria-label="Schaubild der 13 Phasen eines Marktzyklus mit Markierung der aktuellen Phase"></canvas></div>
+  <div class="card"><div class="k">Auf den Bitcoin-Kurs angewendet (Wochenkerzen, logarithmisch)</div><canvas id="cyChart" class="cychart" role="img" aria-label="Bitcoin-Kurs mit eingefärbten Zyklusphasen"></canvas><div id="cyMsg" class="src"></div></div>
+  <h2>Die 13 Phasen</h2>
+  <div id="cyList" class="cylist"></div>
+  <p class="lexnote">So wird eingeordnet: Abstand zum bisherigen Hoch, Wochen seit dem Hoch und seit dem letzten Tief, Erholung vom Tief, Wochen-RSI sowie Lage zum 20- und 50-Wochen-Schnitt. Kurze Ausreisser unter drei Wochen werden geglättet. Das sind feste Faustregeln, keine Vorhersage und keine Anlageberatung – die laufende Phase kann sich im Nachhinein als etwas anderes herausstellen.</p>
+</section>
+<section id="pgMvrv" class="pg wide" hidden>
+  <h1>MVRV-Z-Score</h1>
+  <p class="sub">Vergleicht den Marktwert von Bitcoin mit dem realisierten Wert – also damit, was alle Halter zusammen für ihre Coins bezahlt haben. Hohe Werte zeigten bisher Zyklus-Hochs, Werte um null die Böden.</p>
+  <div id="mvNow" class="card cynow"></div>
+  <div class="card"><div class="row"><div id="mvRange" class="seg"></div><span class="mvleg"><i style="background:#eef3fb"></i>Marktwert<i style="background:#4fc3f7"></i>Realisierter Wert<i style="background:#ffa726"></i>Z-Score (rechte Achse)</span></div>
+    <canvas id="mvCv" class="mvcv" role="img" aria-label="Verlauf von Marktwert, realisiertem Wert und MVRV-Z-Score von Bitcoin"></canvas><div id="mvMsg" class="src"></div></div>
+  <div class="card"><div class="k">So liest man den Chart</div><ul class="cywhy"><li><b>Marktwert</b> (weiss): alle Bitcoin mal aktueller Kurs.</li><li><b>Realisierter Wert</b> (blau): jeder Coin zählt zu dem Kurs, zu dem er zuletzt bewegt wurde – eine Schätzung des gesamten Einstandswerts.</li><li><b>Z-Score</b> (orange): Abstand zwischen beiden, geteilt durch die Schwankung des Marktwerts über die ganze Geschichte. So werden frühe und späte Zyklen vergleichbar.</li><li><b>Rote Zone</b> (ab 7): Markt stark überhitzt. <b>Grüne Zone</b> (unter 0,1): Marktwert beim oder unter dem Einstandswert.</li></ul>
+    <p class="lexno">Die Schwellen 7 und 0,1 sind die üblichen Faustwerte. Die Spitzen wurden von Zyklus zu Zyklus flacher – ein Wert von 7 muss nicht mehr erreicht werden. Der Z-Score ist ein Werkzeug für die grosse Lage (Monate), nicht für den Einstieg in einen Trade. Keine Anlageberatung.</p></div>
+</section>
 <section id="pgJournal" class="pg wide" hidden>
   <h1>Trade-Journal</h1>
   <p class="sub">Papier-Trading ohne echtes Geld: Eingezeichnete Positionen laufen mit dem Kurs mit und werden bei Stop oder Ziel abgeschlossen. Die Auswertung zeigt, welche Muster und welche Checklisten-Urteile bei dir wirklich funktionieren.</p>
@@ -304,6 +325,8 @@
 <script src="journal.js"></script>
 <script src="alarm.js"></script>
 <script src="radar.js"></script>
+<script src="cycle.js"></script>
+<script src="mvrv.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>
