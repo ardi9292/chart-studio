@@ -305,6 +305,19 @@
     <div id="cout" class="cout" aria-live="polite"></div>
     <p class="k">Ohne Gebühren und Steuern. Die Eingaben werden je Markt auf diesem Gerät gespeichert.</p>
   </div>
+  <h2 id="zCard">Positionsgrösse</h2>
+  <p class="sub">Wie viel kaufen, damit beim Stop nur das gewählte Risiko weg ist? Mit Gebühren, Hebel und geschätzter Liquidation.</p>
+  <div class="card dca">
+    <label>Konto (Kapital)<input id="zAcct" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>Risiko je Trade (% vom Konto)<input id="zPct" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+    <label>Einstieg<input id="zE" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>Stop-Loss<input id="zSt" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>Ziel (freiwillig)<input id="zTg" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>Hebel (1 = ohne)<input id="zLev" type="number" min="1" max="125" step="1" inputmode="decimal"></label>
+    <label>Gebühr je Seite (%)<input id="zFee" type="number" min="0" max="5" step="0.01" inputmode="decimal"></label>
+    <label>&nbsp;<button id="zNow" class="tb" type="button">Aktuellen Kurs als Einstieg</button></label>
+    <div id="zOut" class="cout wide" aria-live="polite"></div>
+  </div>
   <h2>Sparplan (DCA)</h2>
   <p class="sub">Was wäre aus regelmässigen Käufen geworden? Rückrechnung mit echten Tageskursen, auf Wunsch mit mehr Käufen in Kaufzonen. Keine Anlageberatung.</p>
   <div id="dMsg" class="src" role="status"></div>
@@ -378,6 +391,7 @@
 <script src="mvrv.js"></script>
 <script src="pi.js"></script>
 <script src="signal.js"></script>
+<script src="size.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>

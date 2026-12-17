@@ -22,7 +22,7 @@
     C.S.page = pg; C.save(); refresh(pg);
   }
   function refresh(pg) {
-    if (pg === 'pi') window.__pi.show(); else if (pg === 'sig') window.__sig.show(); else if (pg === 'mvrv') window.__mvrv.show(); else if (pg === 'cycle') window.__cycle.show(); else if (pg === 'radar') window.__radar.show(); else if (pg === 'journal') window.__jr.show(); else if (pg === 'lex') window.__lex.show(); else if (pg === 'spot') window.__spot.show(); else if (pg === 'map') window.__map.show(); else if (pg === 'rainbow') window.__extra.rainbow(); else if (pg === 'alt') window.__extra.alt(); else if (pg === 'halv') window.__halving.show(); else if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') { C.calcLoad(); window.__dca.show(); }
+    if (pg === 'pi') window.__pi.show(); else if (pg === 'sig') window.__sig.show(); else if (pg === 'mvrv') window.__mvrv.show(); else if (pg === 'cycle') window.__cycle.show(); else if (pg === 'radar') window.__radar.show(); else if (pg === 'journal') window.__jr.show(); else if (pg === 'lex') window.__lex.show(); else if (pg === 'spot') window.__spot.show(); else if (pg === 'map') window.__map.show(); else if (pg === 'rainbow') window.__extra.rainbow(); else if (pg === 'alt') window.__extra.alt(); else if (pg === 'halv') window.__halving.show(); else if (pg === 'fng') loadFng(); else if (pg === 'etf') { drawEtf(); loadSoso(false); } else if (pg === 'calc') { C.calcLoad(); window.__size.show(); window.__dca.show(); }
   }
   document.querySelectorAll('#side [data-pg]').forEach((b) => b.addEventListener('click', () => show(b.dataset.pg)));
   // offene Seite alle 5 Minuten und beim Zurückkehren in die App auffrischen (der Chart selbst läuft ohnehin live)

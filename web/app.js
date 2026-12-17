@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.43.0';
+  const VERSION = '0.44.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -89,7 +89,7 @@
       if (Array.isArray(o.tabs) && o.tabs.length && o.tabs.every(okTab)) { S.tabs = o.tabs; S.active = Math.min(o.tabs.length - 1, Math.max(0, o.active | 0)); }
       else if (TF[o.tf]) S.tabs = [{ name: '', tf: o.tf, drawings: Array.isArray(o.drawings) ? o.drawings : [] }]; // Stand vor 0.3.0
       if (SCH[o.scheme] && o.sv === 2) S.scheme = o.scheme; // älterer Stand: einmalig auf die Vektorfarben umstellen
-      S.srAll = !!o.srAll; S.patAuto = o.patAuto !== false; S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.sideMin = !!o.sideMin; if (o.dca && typeof o.dca === 'object') S.dca = o.dca; if (o.rev > 0) S.rev = +o.rev; S.fund = !!o.fund; S.oi = !!o.oi; S.fundMin = !!o.fundMin; S.oiMin = !!o.oiMin; if (typeof o.page === 'string') S.page = o.page; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk; if (Array.isArray(o.alarms)) S.alarms = o.alarms.filter((a) => a && a.id && a.sym && a.p > 0).slice(-60); if (o.al && typeof o.al === 'object') S.al = o.al; if (Array.isArray(o.journal)) S.journal = o.journal.filter((t) => t && t.id && t.sym && isFinite(t.e) && isFinite(t.st) && isFinite(t.tg)).slice(0, 500); if (o.jr && typeof o.jr === 'object') S.jr = o.jr;
+      S.srAll = !!o.srAll; S.patAuto = o.patAuto !== false; S.vp = o.vp !== false; S.rsi = o.rsi !== false; S.color = o.color | 0; S.assist = !!o.assist; S.rsiMin = !!o.rsiMin; S.macdMin = !!o.macdMin; S.clean = !!o.clean; if (o.ph > 0.05 && o.ph < 0.7) S.ph = +o.ph; S.macd = !!o.macd; S.lv = !!o.lv; S.sideMin = !!o.sideMin; if (o.dca && typeof o.dca === 'object') S.dca = o.dca; if (o.rev > 0) S.rev = +o.rev; S.fund = !!o.fund; S.oi = !!o.oi; S.fundMin = !!o.fundMin; S.oiMin = !!o.oiMin; if (typeof o.page === 'string') S.page = o.page; if (o.calc && typeof o.calc === 'object') S.calc = o.calc; S.sr = o.sr !== false; S.ribbon = !!o.ribbon; if (o.risk > 0) S.risk = +o.risk; if (Array.isArray(o.alarms)) S.alarms = o.alarms.filter((a) => a && a.id && a.sym && a.p > 0).slice(-60); if (o.al && typeof o.al === 'object') S.al = o.al; if (Array.isArray(o.journal)) S.journal = o.journal.filter((t) => t && t.id && t.sym && isFinite(t.e) && isFinite(t.st) && isFinite(t.tg)).slice(0, 500); if (o.jr && typeof o.jr === 'object') S.jr = o.jr; if (o.size && typeof o.size === 'object') S.size = { acct: String(o.size.acct || '').slice(0, 20), pct: String(o.size.pct || '').slice(0, 10), lev: String(o.size.lev || '').slice(0, 5), fee: String(o.size.fee == null ? '' : o.size.fee).slice(0, 8) };
       if (o.emaOn && typeof o.emaOn === 'object') S.emaOn = o.emaOn; else if (o.ema === false) S.emaOn = {};
       if (o.st && typeof o.st === 'object') ST.forEach((r) => { const v = +o.st[r[0]]; if (r[0] !== 'h' && v >= r[2] && v <= r[3]) S.st[r[0]] = v; });
       S.tabs.forEach((t) => { if (!SYMS.some((x) => x.id === t.sym)) t.sym = 'BTCUSDT'; });
@@ -1312,7 +1312,7 @@
     h += '<ul>' + T.items.map((c) => '<li class="' + c.s + '"><b>' + c.q + '</b> ' + c.t + '</li>').join('') + '</ul>';
     h += '<dl><dt>Einstieg</dt><dd>' + fmt(T.e) + '</dd><dt>Stop</dt><dd>' + fmt(T.st) + ' (' + pc(T.st) + ')</dd><dt>Ziel</dt><dd>' + fmt(T.tg) + ' (' + pc(T.tg) + ')</dd>';
     if (T.risk) h += '<dt>Grösse</dt><dd>' + (S.risk / T.risk).toFixed(4) + ' Stück bei ' + fmt(S.risk) + ' Risiko</dd>';
-    h += '</dl>' + (window.__jr ? window.__jr.box(d) : '<div class="pb"><button class="tb" data-a="lex">Checkliste erklärt</button></div>');
+    h += '</dl><div class="pb"><button class="tb" data-a="size">Positionsgrösse mit Hebel und Gebühren</button></div>' + (window.__jr ? window.__jr.box(d) : '<div class="pb"><button class="tb" data-a="lex">Checkliste erklärt</button></div>');
     h += '<p class="pn">Die Liste rechnet neu, sobald Sie Einstieg, Ziel oder Stop verschieben. Faustregeln, keine Anlageberatung.</p>';
     trBox.innerHTML = h; trBox.hidden = false;
   }
@@ -1320,6 +1320,7 @@
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.a === 'close') { trOff = sel; trBox.hidden = true; trSig = ''; }
     else if (window.__jr && /^(paper|jrclose|jr)$/.test(b.dataset.a)) { if (sel && sel.type === 'pos') window.__jr.act(b.dataset.a, sel, tradeCheck(sel)); trSig = ''; dirty = true; }
+    else if (b.dataset.a === 'size') { if (sel && sel.type === 'pos' && window.__size) window.__size.from(tradeCheck(sel)); }
     else if (b.dataset.a === 'lex') { const l = document.querySelector('[data-pg="lex"]'); if (window.__lex && window.__lex.goto) window.__lex.goto('check'); else if (l) l.click(); }
   });
   function assess() {

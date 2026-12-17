@@ -3,7 +3,7 @@
 Kurs-Chart für die technische Analyse im Browser: Bitcoin, Ethereum, Solana, Nasdaq 100, S&P 500 und die grossen
 Tech-Aktien. Läuft als reine Webseite (HTML, CSS, JavaScript, ohne Bibliotheken) auf Mac, Windows und Handy.
 
-**Aktuelle Version: 0.43.0** (steht auch oben links in der App)
+**Aktuelle Version: 0.44.0** (steht auch oben links in der App)
 
 ## Starten
 - Lokal: `web/index.html` im Browser öffnen. Für Krypto braucht es nichts weiter.
@@ -41,6 +41,7 @@ Danach startet Chart Studio im eigenen Fenster ohne Browserleiste. Zeichnungen, 
 - Pi Cycle Top und «Top & Boden»: elf Zyklus-Indikatoren für Bitcoin zusammen ausgewertet (Faustregeln, keine Vorhersage)
 - Gold (PAX Gold, Binance) und Silber (Twelve Data, Schlüssel nötig) als Märkte
 - Trade-Journal mit Vorlage für eigene Trades (von Hand eintragen, abschliessen, löschen)
+- Positionsgrösse im Rechner: Stückzahl aus Konto, Risiko und Stop, mit Gebühren, Hebel, nötiger Sicherheit und geschätzter Liquidation
 - Heatmap (Seitenleiste): Kacheln für Krypto (Grösse = Marktkapitalisierung; 24 Std, 7 Tage, 30 Tage, 1 Jahr) und 50 grosse US-Aktien nach Branche (Grösse = Handelsumsatz je Tag); Klick auf eine Kachel öffnet den Chart, wenn der Titel in der App ist.
 - Spot-Trading (Seitenleiste): Kauf- und Verkaufszonen für Bitcoin, Ethereum und Solana aus drei Merkmalen (Kurs unter bzw. weit über der EMA 200, Fear & Greed extrem, RSI überverkauft bzw. überkauft; Zone ab zwei von drei), auf Wochen- oder Tagesbasis; Verlauf seit 2017, Rückblick-Tabelle und Fächer, wie es nach früheren Tagen in derselben Zone weiterging.
 - Rainbow-Chart (Seitenleiste): Bitcoin-Wochenkurse auf logarithmischer Skala mit neun Farbbändern um eine Trendlinie; eigene Berechnung aus Binance-Kursen seit 2017.
@@ -106,6 +107,7 @@ Regeln und Entscheidungen: [docs/entwicklungsregeln.md](docs/entwicklungsregeln.
 ## Versionen
 | Version | Neu |
 |---|---|
+| 0.44.0 | Rechner «Positionsgrösse»: Stückzahl, damit beim Stop genau das gewählte Risiko weg ist – mit Gebühren, Hebel, nötiger Sicherheit (Margin), geschätzter Liquidation und Warnungen (Liquidation vor dem Stop, Konto reicht nicht, Gebühren zu hoch). Übernahme aus der Trade-Checkliste im Chart per Knopf. |
 | 0.43.0 | Reiter «Pi Cycle Top» (111-Tage-Schnitt gegen doppelten 350-Tage-Schnitt seit 2010, alle bisherigen Kreuzungen) und «Top & Boden» (elf Zyklus-Indikatoren zusammen ausgewertet: Pi Cycle Top und Bottom, MVRV-Z, Mayer, Puell, 2-Jahres-Schnitt, 200-Wochen-Schnitt, Wochen-RSI, Abstand zum Allzeithoch, Fear & Greed, Zyklus-Uhr; mit Verlauf und Rückblick auf frühere Wendepunkte). Neue Märkte Gold (PAX Gold über Binance) und Silber (Twelve Data). Trade-Journal: Vorlage zum Eintragen eigener Trades, Abschluss von Hand mit Gewinn/Verlust, Löschen. |
 | 0.42.0 | Zwei neue Reiter: «Marktzyklus» (13 Gefühlsphasen von Unglaube über Euphorie bis Depression, automatisch auf die Bitcoin-Wochenkerzen angewendet, mit aktueller Phase und Begründung) und «MVRV-Z-Score» (Marktwert, realisierter Wert und Z-Score seit 2010 mit roter und grüner Zone) |
 | 0.41.0 | Erkannte Muster im Chart anklickbar: erster Klick hebt das Muster hervor (kräftige Linien, Punkte beschriftet, Einstieg/Stop/Ziel, übrige Muster treten zurück), zweiter Klick öffnet die Prüfung; Nackenlinie in eigener Farbe mit Beschriftung; gewählte Muster kräftiger gezeichnet |

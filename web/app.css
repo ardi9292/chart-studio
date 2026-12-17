@@ -322,3 +322,4 @@ select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(
 .jmcard summary{cursor:pointer;font-weight:600;padding:2px 0}.jmform{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0 6px}
 .jmform label{display:grid;gap:4px;font-size:13px;color:#aab8cf}.jmform input:not([type=checkbox]),.jmform select,.jmform textarea{min-height:36px;background:#0a101c;color:var(--text);border:1px solid #1c2a44;border-radius:8px;font:inherit;padding:6px 8px;width:100%}
 .jmform .jmwide{grid-column:1/-1}.jmform .jmchk{display:flex;align-items:center;gap:8px;align-self:end;min-height:36px}.jmform p{margin:0 0 8px}
+.cout div.zbig b{font-size:18px;color:#8fd3ff}.cout .jrwarn{margin:8px 0 0}
