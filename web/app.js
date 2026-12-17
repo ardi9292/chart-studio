@@ -1,6 +1,6 @@
 'use strict';
 (function () {
-  const VERSION = '0.42.0';
+  const VERSION = '0.43.0';
   const TF = { '15m': 9e5, '30m': 18e5, '1h': 36e5, '2h': 72e5, '4h': 144e5, '6h': 216e5, '12h': 432e5, '1d': 864e5, '1w': 6048e5 };
   const TFL = { '15m': '15 Min', '30m': '30 Min', '1h': '1 Std', '2h': '2 Std', '4h': '4 Std', '6h': '6 Std', '12h': '12 Std', '1d': 'Tag', '1w': 'Woche' };
   const REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
@@ -30,6 +30,7 @@
   EMAS.forEach((e) => { e.id = (e.d ? 'd' : 'e') + e.p; e.n = (e.d ? 'Tages-EMA ' : 'EMA ') + e.p; });
   const SYMS = [
     { id: 'BTCUSDT', n: 'Bitcoin', g: 'Krypto', src: 'binance', base: 96000 }, { id: 'ETHUSDT', n: 'Ethereum', g: 'Krypto', src: 'binance', base: 3600 }, { id: 'SOLUSDT', n: 'Solana', g: 'Krypto', src: 'binance', base: 180 }, { id: 'BNBUSDT', n: 'BNB', g: 'Krypto', src: 'binance', base: 700 }, { id: 'XRPUSDT', n: 'XRP', g: 'Krypto', src: 'binance', base: 2.4 }, { id: 'DOGEUSDT', n: 'Dogecoin', g: 'Krypto', src: 'binance', base: 0.4 }, { id: 'ADAUSDT', n: 'Cardano', g: 'Krypto', src: 'binance', base: 1.0 }, { id: 'AVAXUSDT', n: 'Avalanche', g: 'Krypto', src: 'binance', base: 45 }, { id: 'LINKUSDT', n: 'Chainlink', g: 'Krypto', src: 'binance', base: 24 }, { id: 'DOTUSDT', n: 'Polkadot', g: 'Krypto', src: 'binance', base: 8 }, { id: 'LTCUSDT', n: 'Litecoin', g: 'Krypto', src: 'binance', base: 110 }, { id: 'BCHUSDT', n: 'Bitcoin Cash', g: 'Krypto', src: 'binance', base: 520 }, { id: 'TRXUSDT', n: 'Tron', g: 'Krypto', src: 'binance', base: 0.28 }, { id: 'NEARUSDT', n: 'Near', g: 'Krypto', src: 'binance', base: 6.5 }, { id: 'SUIUSDT', n: 'Sui', g: 'Krypto', src: 'binance', base: 4.2 }, { id: 'APTUSDT', n: 'Aptos', g: 'Krypto', src: 'binance', base: 12 }, { id: 'ATOMUSDT', n: 'Cosmos', g: 'Krypto', src: 'binance', base: 8 },
+    { id: 'PAXGUSDT', n: 'Gold (PAX Gold, 1 Unze)', g: 'Edelmetalle', src: 'binance', base: 3650 }, { id: 'XAGUSD', n: 'Silber (Unze)', g: 'Edelmetalle', src: 'td', td: 'XAG/USD', base: 43 },
     { id: 'NDX', n: 'Nasdaq 100 (ETF QQQ)', g: 'Indizes', src: 'td', td: 'QQQ', base: 520 }, { id: 'SPX', n: 'S&P 500 (ETF SPY)', g: 'Indizes', src: 'td', td: 'SPY', base: 600 },
     { id: 'NVDA', src: 'td', td: 'NVDA', n: 'Nvidia', g: 'Aktien', base: 140 }, { id: 'MSFT', src: 'td', td: 'MSFT', n: 'Microsoft', g: 'Aktien', base: 430 }, { id: 'GOOGL', src: 'td', td: 'GOOGL', n: 'Alphabet', g: 'Aktien', base: 190 }, { id: 'AAPL', src: 'td', td: 'AAPL', n: 'Apple', g: 'Aktien', base: 230 },
     { id: 'AMZN', src: 'td', td: 'AMZN', n: 'Amazon', g: 'Aktien', base: 210 }, { id: 'META', src: 'td', td: 'META', n: 'Meta', g: 'Aktien', base: 600 }, { id: 'TSLA', src: 'td', td: 'TSLA', n: 'Tesla', g: 'Aktien', base: 350 }
@@ -342,7 +343,7 @@
     if (!KEYS.td) throw new Error('nokey');
     const p2 = (n) => (n < 10 ? '0' : '') + n, d = endTime ? new Date(endTime) : null;
     const end = d ? '&end_date=' + encodeURIComponent(d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()) + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ':00') : '';
-    const r = await fetch('https://api.twelvedata.com/time_series?symbol=' + symOf(S.sym).td + '&interval=' + TDI[tf] + '&outputsize=1000&timezone=UTC&order=ASC' + end + '&apikey=' + encodeURIComponent(KEYS.td));
+    const r = await fetch('https://api.twelvedata.com/time_series?symbol=' + encodeURIComponent(symOf(S.sym).td) + '&interval=' + TDI[tf] + '&outputsize=1000&timezone=UTC&order=ASC' + end + '&apikey=' + encodeURIComponent(KEYS.td));
     const j = await r.json();
     if (j.status === 'error' || !Array.isArray(j.values)) throw new Error(j.message || 'Twelve Data: keine Daten');
     const rows = j.values.map((v) => {

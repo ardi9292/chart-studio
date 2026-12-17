@@ -3,7 +3,7 @@
   // MVRV-Z-Score für Bitcoin: (Marktwert − realisierter Wert) / Standardabweichung des Marktwerts.
   // Daten: Coin Metrics Community-API (kostenlos, ohne Schlüssel): Marktwert und MVRV-Verhältnis je Tag; realisierter Wert = Marktwert / MVRV.
   const C = window.__chart, $ = (id) => document.getElementById(id);
-  const URL0 = 'https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=CapMVRVCur,CapMrktCurUSD&frequency=1d&page_size=10000&paging_from=start';
+  const URL0 = 'https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=CapMVRVCur,CapMrktCurUSD,PriceUSD,IssTotUSD&frequency=1d&page_size=10000&paging_from=start';
   const HI = 7, LO = 0.1;
   let D = null, at = 0, loading = false, range = 'all', hover = -1, err = '';
   const big = (v) => v >= 1e12 ? (v / 1e12).toFixed(2) + ' Bio. $' : v >= 1e9 ? (v / 1e9).toFixed(1) + ' Mrd. $' : v >= 1e6 ? (v / 1e6).toFixed(1) + ' Mio. $' : Math.round(v) + ' $';
@@ -13,14 +13,14 @@
     try {
       const rows = []; let url = URL0, pages = 0;
       while (url && pages++ < 4) { const r = await fetch(url); if (!r.ok) throw new Error(r.status === 429 ? 'zu viele Abfragen, später nochmals versuchen' : 'HTTP ' + r.status); const j = await r.json(); for (const x of j.data || []) rows.push(x); url = j.next_page_url || ''; }
-      const t = [], mc = [], rc = [], z = []; let n = 0, s = 0, q = 0;
+      const t = [], mc = [], rc = [], z = [], p = [], iss = []; let n = 0, s = 0, q = 0;
       for (const x of rows) {
         const m = +x.CapMrktCurUSD, v = +x.CapMVRVCur; if (!(m > 0) || !(v > 0)) continue;
         n++; s += m; q += m * m; const sd = Math.sqrt(Math.max(0, q / n - (s / n) * (s / n)));
-        t.push(Date.parse(x.time)); mc.push(m); rc.push(m / v); z.push(n > 30 && sd > 0 ? (m - m / v) / sd : NaN);
+        t.push(Date.parse(x.time)); p.push(+x.PriceUSD > 0 ? +x.PriceUSD : NaN); iss.push(+x.IssTotUSD > 0 ? +x.IssTotUSD : NaN); mc.push(m); rc.push(m / v); z.push(n > 30 && sd > 0 ? (m - m / v) / sd : NaN);
       }
       if (t.length < 100) throw new Error('zu wenig Daten');
-      D = { t, mc, rc, z }; at = Date.now();
+      D = { t, mc, rc, z, p, iss }; at = Date.now();
     } catch (e) { err = e.message === 'Failed to fetch' ? 'Coin Metrics nicht erreichbar' : e.message; }
     loading = false;
   }
@@ -68,5 +68,5 @@
   const cv = $('mvCv'), move = (e) => { if (!D) return; const r = cv.getBoundingClientRect(), [a, b] = span(), AL = r.width > 600 ? 70 : 52, i = Math.round(a + (e.clientX - r.left - AL) / (r.width - AL - 34) * (b - a)); hover = i >= a && i <= b ? i : -1; draw(); };
   cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', move); cv.addEventListener('pointerleave', () => { hover = -1; draw(); });
   window.addEventListener('resize', () => { if (!$('pgMvrv').hidden) draw(); });
-  window.__mvrv = { show, get data() { return D; } };
+  window.__mvrv = { show, load, get err() { return err; }, get at() { return at; }, get data() { return D; } };
 })();

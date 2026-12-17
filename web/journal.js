@@ -10,6 +10,7 @@
   const ACT = (t) => t.status === 'pending' || t.status === 'open';
   const DONE = (t) => t.status === 'win' || t.status === 'loss' || t.status === 'closed';
   const STT = { pending: 'wartet auf Einstieg', open: 'läuft', win: 'Ziel erreicht', loss: 'Stop ausgelöst', closed: 'von Hand geschlossen', cancel: 'verfallen' };
+  const MST = { open: 'läuft', win: 'Gewinn', loss: 'Verlust', closed: 'ohne Gewinn und Verlust' };
   const VT = { ok: 'passt', mid: 'Vorbehalt', bad: 'auslassen' };
   let rev = 0, busy = false;
   const touch = () => { rev++; C.save(); C.pat.redraw(); if (!$('pgJournal').hidden) render(); };
@@ -50,6 +51,7 @@
     try {
       for (const t of S.journal.filter(ACT)) {
         const was = t.status;
+        if (t.man) continue; // eigene Einträge schliesst man selbst ab
         if (C.replay ? !t.sim : t.sim) continue; // Replay-Trades laufen nur im Replay, echte Papier-Trades nur am Live-Kurs
         if (t.sym === S.sym && C.candles.length && (C.replay || !t.sim)) { if (C.live || C.demo || C.replay) ch = walk(t, C.candles.slice(-1500)) || ch; t.px = C.candles[C.candles.length - 1].c; }
         else if (!C.demo && !C.replay && C.symOf(t.sym).src === 'binance') {
@@ -72,6 +74,7 @@
   }
   function close(t) {
     if (!ACT(t)) return;
+    if (t.man) { openDlg(t); return; }
     if (t.status === 'pending') { t.status = 'cancel'; t.r = 0; t.tClose = t.sim ? t.tChk : Date.now(); }
     else if (t.sim && !C.replay) { t.status = 'cancel'; t.r = 0; t.tClose = t.tChk; }
     else { const px = t.px || (t.sym === S.sym && C.candles.length ? C.candles[C.candles.length - 1].c : t.e), rk = Math.abs(t.e - t.st); t.status = 'closed'; t.exit = px; t.r = rk ? +((px - t.e) * t.dir / rk).toFixed(2) : 0; t.tClose = Date.now(); }
@@ -93,7 +96,7 @@
   }
   // ---------- Auswertung ----------
   function stats(list) {
-    const n = list.length, w = list.filter((t) => t.r > 0).length, sum = list.reduce((a, t) => a + t.r, 0), money = list.reduce((a, t) => a + t.r * (t.amt || 0), 0);
+    const n = list.length, w = list.filter((t) => t.r > 0).length, sum = list.reduce((a, t) => a + t.r, 0), money = list.reduce((a, t) => a + (t.pnl != null ? t.pnl : t.r * (t.amt || 0)), 0);
     return { n, w, rate: n ? w / n * 100 : 0, sum, avg: n ? sum / n : 0, money };
   }
   function group(list, key, names) {
@@ -122,27 +125,74 @@
     if (done.length) {
       h += '<h2>Auswertung</h2><div class="card"><div class="k">Verlauf in R (alle abgeschlossenen Trades)</div><canvas id="jrCurve" class="jrcurve" role="img" aria-label="Verlauf des Ergebnisses in R"></canvas></div><div class="jrgrid">';
       const tbl = (title, rows) => '<div class="card"><div class="k">' + title + '</div><table class="jrt"><tr><th></th><th>Trades</th><th>Treffer</th><th>Schnitt</th><th>Summe</th></tr>' + rows.map((g) => '<tr><td>' + esc(g.k) + '</td><td>' + g.s.n + '</td><td>' + g.s.rate.toFixed(0) + ' %</td><td class="' + cls(g.s.avg) + '">' + rTxt(g.s.avg) + '</td><td class="' + cls(g.s.sum) + '">' + rTxt(g.s.sum) + '</td></tr>').join('') + '</table></div>';
-      h += tbl('Nach Urteil der Checkliste', group(done, (t) => t.v, (k) => VT[k] || k)) + tbl('Nach Muster', group(done, (t) => t.pat || 'ohne Muster')) + tbl('Nach Richtung', group(done, (t) => t.dir > 0 ? 'Long' : 'Short')) + tbl('Nach Markt', group(done, (t) => C.symOf(t.sym).n)) + tbl('Nach Art', group(done, (t) => t.real ? 'Echt' : t.sim ? 'Replay (Übung)' : 'Papier am Live-Kurs')) + '</div>';
+      h += tbl('Nach Urteil der Checkliste', group(done, (t) => t.v || '', (k) => VT[k] || 'ohne Checkliste')) + tbl('Nach Muster', group(done, (t) => t.pat || 'ohne Muster')) + tbl('Nach Richtung', group(done, (t) => t.dir > 0 ? 'Long' : 'Short')) + tbl('Nach Markt', group(done, (t) => C.symOf(t.sym).n)) + tbl('Nach Art', group(done, (t) => t.man ? 'Eigener Eintrag' : t.real ? 'Echt' : t.sim ? 'Replay (Übung)' : 'Papier am Live-Kurs')) + '</div>';
       if (st.n < 20) h += '<p class="lexno">Erst ab etwa 20 bis 30 Trades sagen die Zahlen etwas aus. Bis dahin sind sie Zufall.</p>';
     }
     const old = J.filter((t) => !ACT(t));
     if (old.length) h += '<h2>Alle Trades</h2>' + table(old, false) + '<div class="row"><button class="tb" id="jrCsv">Als CSV speichern</button></div>';
-    if (!J.length) h += '<div class="card"><div class="k">Noch keine Trades</div><p>Im Chart eine Long- oder Short-Position (▲ ▼) einzeichnen und im Fenster «Trade-Checkliste» auf «Als Papier-Trade starten» klicken. Der Trade läuft dann mit dem Kurs mit und wird bei Stop oder Ziel automatisch abgeschlossen.</p></div>';
+    if (!J.length) h += '<div class="card"><div class="k">Noch keine Trades</div><p>Im Chart eine Long- oder Short-Position (▲ ▼) einzeichnen und im Fenster «Trade-Checkliste» auf «Als Papier-Trade starten» klicken. Der Trade läuft dann mit dem Kurs mit und wird bei Stop oder Ziel automatisch abgeschlossen. Oder oben unter «Eigenen Trade eintragen» einen Trade von Hand erfassen.</p></div>';
     $('jrBody').innerHTML = h; curve(done);
   }
   function table(list, live) {
     const fmt = C.fmt, dt = (t) => t ? new Date(t).toLocaleString('de-CH', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '–';
     return '<div class="card jrwrap"><table class="jrt"><tr><th>Datum</th><th>Markt</th><th></th><th>Einstieg</th><th>Stop</th><th>Ziel</th><th>CRV</th><th>Checkliste</th><th>Muster</th><th>Status</th><th>' + (live ? 'Stand' : 'Ergebnis') + '</th><th>Notiz</th><th></th></tr>' + list.map((t) => {
-      const rk = Math.abs(t.e - t.st), cur = live && t.status === 'open' && t.px && rk ? (t.px - t.e) * t.dir / rk : null, res = live ? cur : t.status === 'cancel' ? null : t.r;
-      return '<tr data-id="' + t.id + '"><td>' + dt(t.tOpen || t.t0) + '</td><td>' + esc(C.symOf(t.sym).n) + ' · ' + esc(C.tfl[t.tf] || t.tf) + '</td><td class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Long' : 'Short') + '</td><td>' + fmt(t.e) + '</td><td>' + fmt(t.st) + '</td><td>' + fmt(t.tg) + '</td><td>' + t.crv.toFixed(1) + '</td><td><span class="jrb ' + t.v + '">' + t.pts + '/' + t.max + '</span></td><td>' + esc(t.pat || '–') + '</td><td>' + STT[t.status] + (t.sim ? ' · Replay' : '') + '</td><td class="' + (res == null ? '' : cls(res)) + '">' + (res == null ? '–' : rTxt(res)) + '</td>' +
-        '<td><input class="jrnote" value="' + esc(t.note || '') + '" placeholder="Notiz" aria-label="Notiz"></td><td class="jract">' + (ACT(t) ? '<button class="tb" data-j="close">' + (t.status === 'pending' ? 'Verwerfen' : 'Schliessen') + '</button>' : '<label title="War das ein echter Trade?"><input type="checkbox" data-j="real"' + (t.real ? ' checked' : '') + '> echt</label><button class="tb" data-j="del" aria-label="Löschen" title="Löschen">×</button>') + '</td></tr>';
+      const rk = t.st ? Math.abs(t.e - t.st) : 0, cur = live && !t.man && t.status === 'open' && t.px && rk ? (t.px - t.e) * t.dir / rk : null, res = live ? cur : t.status === 'cancel' ? null : t.r;
+      return '<tr data-id="' + t.id + '"><td>' + dt(t.tOpen || t.t0) + '</td><td>' + esc(C.symOf(t.sym).n) + (t.man ? '' : ' · ' + esc(C.tfl[t.tf] || t.tf)) + '</td><td class="' + (t.dir > 0 ? 'up' : 'dn') + '">' + (t.dir > 0 ? 'Long' : 'Short') + '</td><td>' + fmt(t.e) + '</td><td>' + (t.st ? fmt(t.st) : '–') + '</td><td>' + (t.tg ? fmt(t.tg) : '–') + '</td><td>' + (t.crv ? t.crv.toFixed(1) : '–') + '</td><td>' + (t.man ? '<span class="lexno">eigener Eintrag</span>' : '<span class="jrb ' + t.v + '">' + t.pts + '/' + t.max + '</span>') + '</td><td>' + esc(t.pat || '–') + '</td><td>' + (t.man ? MST[t.status] : STT[t.status]) + (t.sim ? ' · Replay' : '') + '</td><td class="' + (res == null ? '' : cls(res)) + '">' + (res == null ? '–' : rTxt(res)) + (!live && t.pnl != null ? ' · ' + (t.pnl > 0 ? '+' : '') + fmt(t.pnl) : '') + '</td>' +
+        '<td><input class="jrnote" value="' + esc(t.note || '') + '" placeholder="Notiz" aria-label="Notiz"></td><td class="jract">' + (ACT(t) ? '<button class="tb" data-j="close">' + (t.man ? 'Abschliessen' : t.status === 'pending' ? 'Verwerfen' : 'Schliessen') + '</button>' + (t.man ? '<button class="tb" data-j="del" aria-label="Löschen" title="Löschen">×</button>' : '') : '<label title="War das ein echter Trade?"><input type="checkbox" data-j="real"' + (t.real ? ' checked' : '') + '> echt</label><button class="tb" data-j="del" aria-label="Löschen" title="Löschen">×</button>') + '</td></tr>';
     }).join('') + '</table></div>';
   }
   function csv() {
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', iso = (t) => t ? new Date(t).toISOString() : '';
-    const rows = [['Eröffnet', 'Geschlossen', 'Markt', 'Zeiteinheit', 'Richtung', 'Einstieg', 'Stop', 'Ziel', 'CRV', 'Punkte', 'Maximum', 'Urteil', 'Muster', 'Status', 'Ergebnis R', 'Risiko', 'Echt', 'Notiz']].concat(S.journal.map((t) => [iso(t.tOpen || t.t0), iso(t.tClose), t.sym, t.tf, t.dir > 0 ? 'Long' : 'Short', t.e, t.st, t.tg, t.crv, t.pts, t.max, VT[t.v] || '', t.pat, STT[t.status], t.r == null ? '' : t.r, t.amt, t.real ? 'ja' : 'nein', t.note]));
+    const rows = [['Eröffnet', 'Geschlossen', 'Markt', 'Zeiteinheit', 'Richtung', 'Einstieg', 'Stop', 'Ziel', 'CRV', 'Punkte', 'Maximum', 'Urteil', 'Muster', 'Status', 'Ergebnis R', 'Risiko', 'Echt', 'Notiz', 'Ausstieg', 'Gewinn/Verlust']].concat(S.journal.map((t) => [iso(t.tOpen || t.t0), iso(t.tClose), t.sym, t.tf, t.dir > 0 ? 'Long' : 'Short', t.e, t.st, t.tg, t.crv, t.pts, t.max, VT[t.v] || '', t.pat, t.man ? MST[t.status] : STT[t.status], t.r == null ? '' : t.r, t.amt, t.real ? 'ja' : 'nein', t.note, t.exit == null ? '' : t.exit, t.pnl == null ? (t.r == null ? '' : +(t.r * (t.amt || 0)).toFixed(2)) : t.pnl]));
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map((r) => r.map(q).join(';')).join('\r\n')], { type: 'text/csv' })); a.download = 'chart-studio-journal_' + new Date().toISOString().slice(0, 10) + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
+
+  // ---------- Vorlage: eigenen Trade von Hand eintragen und später selbst abschliessen ----------
+  const num = (id) => { const v = parseFloat(String($(id).value).replace(',', '.')); return v > 0 ? v : 0; };
+  const local = (t) => { const d = new Date(t - new Date(t).getTimezoneOffset() * 6e4); return d.toISOString().slice(0, 16); };
+  function formInit() {
+    if ($('jmSym').children.length) return;
+    $('jmSym').innerHTML = C.syms.map((x) => '<option value="' + x.id + '">' + esc(x.n) + '</option>').join(''); $('jmSym').value = S.sym;
+    $('jmPats').innerHTML = (window.__pat ? window.__pat.list : []).map((p) => '<option value="' + esc(p.n) + '">').join('');
+    $('jmDate').value = local(Date.now()); $('jmAmt').value = S.risk;
+  }
+  function formInfo() {
+    const e = num('jmE'), st = num('jmSt'), tg = num('jmTg'), dir = $('jmDir').value === 'short' ? -1 : 1, el = $('jmInfo'); let msg = '', bad = false;
+    if (e && st && (st - e) * dir >= 0) { msg = 'Der Stop muss bei Long unter, bei Short über dem Kaufkurs liegen.'; bad = true; }
+    else if (e && tg && (tg - e) * dir <= 0) { msg = 'Das Ziel muss bei Long über, bei Short unter dem Kaufkurs liegen.'; bad = true; }
+    else if (e && st && tg) { const crv = Math.abs(tg - e) / Math.abs(e - st); msg = 'Chance zu Risiko: ' + crv.toFixed(1) + (crv < 1.95 ? ' – unter 2, eher schwach.' : ' – gut.') + ' Stop ' + (Math.abs(e - st) / e * 100).toFixed(1) + ' % entfernt.'; }
+    el.textContent = msg; el.className = bad ? 'jrwarn' : 'lexno'; return !bad;
+  }
+  $('jmForm').addEventListener('input', formInfo);
+  $('jmForm').addEventListener('submit', (ev) => {
+    ev.preventDefault(); const e = num('jmE'); if (!e || !formInfo()) { if (!e) { $('jmInfo').textContent = 'Bitte den Kaufkurs eintragen.'; $('jmInfo').className = 'jrwarn'; } return; }
+    const st = num('jmSt'), tg = num('jmTg'), dir = $('jmDir').value === 'short' ? -1 : 1, t0 = Date.parse($('jmDate').value) || Date.now(), amt = num('jmAmt'), rk = st ? Math.abs(e - st) : 0;
+    S.journal.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sym: $('jmSym').value, tf: S.tf, dir, e, st, tg, crv: rk && tg ? +(Math.abs(tg - e) / rk).toFixed(2) : 0, amt, size: rk ? amt / rk : 0,
+      t0, p0: e, tChk: t0, tOpen: t0, status: 'open', pts: 0, max: 0, v: '', chk: '', pat: $('jmPat').value.trim().slice(0, 60), note: $('jmWhy').value.trim().slice(0, 600), real: $('jmReal').checked, sim: false, man: true });
+    if (S.journal.length > 500) S.journal.length = 500;
+    ['jmE', 'jmSt', 'jmTg', 'jmPat', 'jmWhy'].forEach((id) => { $(id).value = ''; }); $('jmDate').value = local(Date.now()); $('jmInfo').textContent = 'Gespeichert. Der Trade steht unten bei «Laufende Trades».'; $('jmInfo').className = 'lexno'; touch();
+  });
+  let dlgT = null;
+  function openDlg(t) {
+    dlgT = t; $('jcHead').textContent = C.symOf(t.sym).n + ' · ' + (t.dir > 0 ? 'Long' : 'Short') + ' · Kaufkurs ' + C.fmt(t.e);
+    $('jcExit').value = ''; $('jcPnl').value = ''; $('jcNote').value = ''; $('jcInfo').textContent = ''; $('jcTg').hidden = !t.tg; $('jcSt').hidden = !t.st; $('jcDlg').showModal();
+  }
+  function dlgCalc() {
+    const t = dlgT; if (!t) return null; const exit = num('jcExit'), raw = parseFloat(String($('jcPnl').value).replace(',', '.')), rk = t.st ? Math.abs(t.e - t.st) : 0, has = !isNaN(raw);
+    if (!exit && !has) { $('jcInfo').textContent = 'Ausstiegskurs oder Gewinn/Verlust eintragen.'; return null; }
+    let r = exit && rk ? (exit - t.e) * t.dir / rk : has && t.amt ? raw / t.amt : exit ? Math.sign((exit - t.e) * t.dir) : Math.sign(raw);
+    r = +r.toFixed(2); const pnl = has ? raw : exit && rk && t.amt ? +(r * t.amt).toFixed(2) : null, sign = has ? Math.sign(raw) : Math.sign(r);
+    $('jcInfo').textContent = (sign > 0 ? 'Gewinn' : sign < 0 ? 'Verlust' : 'Null') + ': ' + rTxt(r) + (pnl != null ? ' · ' + (pnl > 0 ? '+' : '') + C.fmt(pnl) : '') + (exit ? ' · ' + ((exit / t.e - 1) * t.dir * 100).toFixed(1) + ' % Kursweg' : '');
+    return { exit: exit || null, r, pnl, sign };
+  }
+  $('jcForm').addEventListener('input', dlgCalc);
+  $('jcForm').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (!b || !dlgT) return; if (b.dataset.q === 'x') { $('jcDlg').close(); return; } $('jcExit').value = b.dataset.q === 'tg' ? dlgT.tg : dlgT.st; $('jcPnl').value = ''; dlgCalc(); });
+  $('jcForm').addEventListener('submit', (e) => {
+    e.preventDefault(); const t = dlgT, q = dlgCalc(); if (!t || !q) return;
+    t.status = q.sign > 0 ? 'win' : q.sign < 0 ? 'loss' : 'closed'; t.r = q.r; if (q.exit) t.exit = q.exit; if (q.pnl != null) t.pnl = q.pnl; t.tClose = Date.now();
+    const fz = $('jcNote').value.trim(); if (fz) t.note = ((t.note ? t.note + ' | ' : '') + 'Fazit: ' + fz).slice(0, 600);
+    dlgT = null; $('jcDlg').close(); touch();
+  });
   const body = $('jrBody');
   body.addEventListener('click', (e) => {
     if (e.target.id === 'jrCsv') { csv(); return; }
@@ -151,11 +201,11 @@
   });
   body.addEventListener('change', (e) => {
     if (e.target.id === 'jrDay' || e.target.id === 'jrOpen') { const v = +e.target.value; if (v > 0) { S.jr[e.target.id === 'jrDay' ? 'day' : 'open'] = v; touch(); } return; }
-    if (e.target.classList.contains('jrnote')) { const tr = e.target.closest('tr[data-id]'), t = tr && S.journal.find((x) => x.id === tr.dataset.id); if (t) { t.note = e.target.value.slice(0, 300); C.save(); } }
+    if (e.target.classList.contains('jrnote')) { const tr = e.target.closest('tr[data-id]'), t = tr && S.journal.find((x) => x.id === tr.dataset.id); if (t) { t.note = e.target.value.slice(0, 600); C.save(); } }
   });
   window.addEventListener('resize', () => { if (!$('pgJournal').hidden) curve(S.journal.filter(DONE)); });
   setInterval(() => { if (!document.hidden && S.journal.some(ACT)) settle(); }, 20000);
   setTimeout(settle, 4000);
   function endSim() { let ch = false; S.journal.forEach((t) => { if (t.sim && ACT(t)) { t.status = 'cancel'; t.r = 0; t.tClose = t.tChk; ch = true; } }); if (ch) touch(); }
-  window.__jr = { endSim, show: () => { render(); settle(); }, box, act, risk, settle, walk, get rev() { return rev; }, active: () => S.journal.filter(ACT) };
+  window.__jr = { endSim, show: () => { formInit(); render(); settle(); }, box, act, risk, settle, walk, get rev() { return rev; }, active: () => S.journal.filter(ACT) };
 })();

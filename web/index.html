@@ -29,6 +29,8 @@
   <button data-pg="lex"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4M9 8h6M9 12h4"/></svg><span>Muster-Lexikon</span></button>
   <button data-pg="cycle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18c3 0 4-3 6-8s3-6 4-6 2 2 4 8 3 6 6 6"/></svg><span>Marktzyklus</span></button>
   <button data-pg="mvrv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M3 16l3-9 3 11 3-15 3 13 3-6 3 5"/></svg><span>MVRV-Z-Score</span></button>
+  <button data-pg="pi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19c5-1 8-5 10-9s4-6 8-6M3 21c6 0 10-3 13-8s3-5 5-6"/><circle cx="14.5" cy="9.5" r="2"/></svg><span>Pi Cycle Top</span></button>
+  <button data-pg="sig"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg><span>Top &amp; Boden</span></button>
   <button data-pg="rainbow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0M6.5 18a5.5 5.5 0 0 1 11 0M10 18a2 2 0 0 1 4 0"/></svg><span>Rainbow-Chart</span></button>
   <button data-pg="alt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="5.5"/><circle cx="16" cy="15" r="4.5"/></svg><span>Altcoin-Season</span></button>
   <button data-pg="halv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><span>Halving-Countdown</span></button>
@@ -251,9 +253,44 @@
   <div class="card"><div class="k">So liest man den Chart</div><ul class="cywhy"><li><b>Marktwert</b> (weiss): alle Bitcoin mal aktueller Kurs.</li><li><b>Realisierter Wert</b> (blau): jeder Coin zählt zu dem Kurs, zu dem er zuletzt bewegt wurde – eine Schätzung des gesamten Einstandswerts.</li><li><b>Z-Score</b> (orange): Abstand zwischen beiden, geteilt durch die Schwankung des Marktwerts über die ganze Geschichte. So werden frühe und späte Zyklen vergleichbar.</li><li><b>Rote Zone</b> (ab 7): Markt stark überhitzt. <b>Grüne Zone</b> (unter 0,1): Marktwert beim oder unter dem Einstandswert.</li></ul>
     <p class="lexno">Die Schwellen 7 und 0,1 sind die üblichen Faustwerte. Die Spitzen wurden von Zyklus zu Zyklus flacher – ein Wert von 7 muss nicht mehr erreicht werden. Der Z-Score ist ein Werkzeug für die grosse Lage (Monate), nicht für den Einstieg in einen Trade. Keine Anlageberatung.</p></div>
 </section>
+<section id="pgPi" class="pg wide" hidden>
+  <h1>Pi Cycle Top</h1>
+  <p class="sub">Zwei gleitende Durchschnitte des Bitcoin-Kurses: der 111-Tage-Schnitt und der doppelte 350-Tage-Schnitt. Kreuzt die schnelle Linie die langsame von unten, lag das bisher nahe am Hoch des Zyklus.</p>
+  <div id="piNow" class="card cynow"></div>
+  <div class="card"><div class="row"><div id="piRange" class="seg"></div><span class="mvleg"><i style="background:#eef3fb"></i>Kurs<i style="background:#ffa726"></i>111-Tage-Schnitt<i style="background:#69f0ae"></i>350-Tage-Schnitt × 2<i style="background:#ff5252"></i>Kreuzung</span></div>
+    <canvas id="piCv" class="mvcv" role="img" aria-label="Bitcoin-Kurs mit 111-Tage-Schnitt und doppeltem 350-Tage-Schnitt"></canvas><div id="piMsg" class="src"></div></div>
+  <div class="card"><div class="k">Bisherige Kreuzungen</div><div id="piList" class="jrwrap"></div>
+    <p class="lexno">Der Indikator kennt nur Hochs. Er hat die Hochs 2013, 2017 und im April 2021 auf wenige Tage getroffen – das zweite Hoch im November 2021 und das Hoch 2025 hat er nicht angezeigt. Er ist also kein verlässlicher Alarm, sondern ein Baustein. Mehrere Indikatoren zusammen stehen im Reiter «Top &amp; Boden». Keine Anlageberatung.</p></div>
+</section>
+<section id="pgSig" class="pg wide" hidden>
+  <h1>Top &amp; Boden</h1>
+  <p class="sub">Elf bekannte Zyklus-Indikatoren für Bitcoin, zusammen ausgewertet: Wie viele zeigen ein Hoch an, wie viele einen Boden?</p>
+  <div id="sgNow" class="card cynow"></div>
+  <div class="card"><div class="k">Die Indikatoren im Einzelnen</div><div id="sgTab" class="jrwrap"></div></div>
+  <div class="card"><div class="row"><div id="sgRange" class="seg"></div><span class="mvleg"><i style="background:#eef3fb"></i>Kurs<i style="background:#ff5252"></i>Top-Wert<i style="background:#69f0ae"></i>Boden-Wert<i style="background:rgba(255,82,82,.5);height:10px"></i>Top-Zone<i style="background:rgba(105,240,174,.5);height:10px"></i>Boden-Zone</span></div>
+    <canvas id="sgCv" class="mvcv sgcv" role="img" aria-label="Bitcoin-Kurs mit Top-Wert und Boden-Wert im Verlauf"></canvas><div id="sgMsg" class="src"></div></div>
+  <div class="card"><div class="k">Rückblick: Was hätte die Auswertung an früheren Wendepunkten gesagt?</div><div id="sgHist" class="jrwrap"></div>
+    <p class="lexno">Die Schwellen sind die üblichen Faustwerte und wurden an genau diesen früheren Zyklen festgelegt – der Rückblick sieht deshalb besser aus, als die Auswertung in Zukunft sein wird. Die Ausschläge wurden von Zyklus zu Zyklus kleiner. «Könnte drin sein» heisst nicht «ist drin»: Boden- und Top-Zonen dauerten oft Wochen bis Monate. Keine Anlageberatung.</p></div>
+</section>
 <section id="pgJournal" class="pg wide" hidden>
   <h1>Trade-Journal</h1>
   <p class="sub">Papier-Trading ohne echtes Geld: Eingezeichnete Positionen laufen mit dem Kurs mit und werden bei Stop oder Ziel abgeschlossen. Die Auswertung zeigt, welche Muster und welche Checklisten-Urteile bei dir wirklich funktionieren.</p>
+  <details class="card jmcard"><summary>Eigenen Trade eintragen (Vorlage)</summary>
+    <form id="jmForm" class="jmform" autocomplete="off">
+      <label>Datum<input id="jmDate" type="datetime-local"></label>
+      <label>Markt<select id="jmSym"></select></label>
+      <label>Richtung<select id="jmDir"><option value="long">Long (Kauf)</option><option value="short">Short (Verkauf)</option></select></label>
+      <label>Kaufkurs<input id="jmE" type="number" min="0" step="any" inputmode="decimal" required></label>
+      <label>Take-Profit (Ziel)<input id="jmTg" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Stop-Loss<input id="jmSt" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Risiko in Geld (Verlust beim Stop)<input id="jmAmt" type="number" min="0" step="any" inputmode="decimal"></label>
+      <label>Welches Muster habe ich gesehen?<input id="jmPat" type="text" list="jmPats" maxlength="60" placeholder="z. B. Doppelboden"></label><datalist id="jmPats"></datalist>
+      <label class="jmwide">Warum mache ich den Trade?<textarea id="jmWhy" rows="3" maxlength="600" placeholder="Trend, Unterstützung, Bestätigung, Indikatoren …"></textarea></label>
+      <label class="jmchk"><input id="jmReal" type="checkbox" checked> echter Trade (kein Papier-Trade)</label>
+      <div class="jmwide"><p id="jmInfo" class="lexno"></p><button type="submit" class="tb on">Trade speichern</button></div>
+    </form>
+    <p class="lexno">Der Eintrag läuft nicht automatisch mit dem Kurs mit. Ist der Trade vorbei, unten bei «Laufende Trades» auf «Abschliessen» klicken und das Ergebnis eintragen. Löschen geht jederzeit mit ×.</p>
+  </details>
   <div id="jrBody"></div>
 </section>
 <section id="pgCalc" class="pg" hidden>
@@ -313,6 +350,18 @@
     <div class="row"><button type="button" id="setCancel" class="tb">Abbrechen</button><button type="submit" class="tb on">Speichern</button></div>
   </form>
 </dialog>
+<dialog id="jcDlg" class="dlg">
+  <form id="jcForm">
+    <h2>Trade abschliessen</h2>
+    <p id="jcHead" class="note"></p>
+    <div class="row"><button type="button" class="tb" id="jcTg" data-q="tg">Ziel erreicht</button><button type="button" class="tb" id="jcSt" data-q="st">Stop ausgelöst</button></div>
+    <label>Ausstiegskurs<input id="jcExit" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>Gewinn oder Verlust in Geld (Verlust mit Minus, freiwillig)<input id="jcPnl" type="number" step="any" inputmode="decimal"></label>
+    <label>Fazit: Was hat geklappt, was nicht?<input id="jcNote" type="text" maxlength="300"></label>
+    <p id="jcInfo" class="note"></p>
+    <div class="row"><button type="button" class="tb" data-q="x">Abbrechen</button><button type="submit" class="tb on">Speichern</button></div>
+  </form>
+</dialog>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script src="app.js"></script>
 <script src="patterns.js"></script>
@@ -327,6 +376,8 @@
 <script src="radar.js"></script>
 <script src="cycle.js"></script>
 <script src="mvrv.js"></script>
+<script src="pi.js"></script>
+<script src="signal.js"></script>
 <script src="pages.js"></script>
 <script src="sync.js"></script>
 </body>
